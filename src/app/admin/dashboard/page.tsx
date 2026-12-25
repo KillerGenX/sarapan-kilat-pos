@@ -112,11 +112,11 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <select
             value={preset}
             onChange={(e) => setPreset(e.target.value as PeriodPreset)}
-            className="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-brand-royal"
+            className="h-9 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-brand-royal"
           >
             <option value="all">Semua Periode</option>
             <option value="today">Hari Ini</option>
@@ -131,14 +131,14 @@ export default function AdminDashboardPage() {
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="h-10 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium"
+                className="h-9 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium"
               />
               <span className="text-xs text-slate-400">–</span>
               <input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="h-10 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium"
+                className="h-9 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium"
               />
             </div>
           )}
@@ -146,7 +146,7 @@ export default function AdminDashboardPage() {
           <select
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
-            className="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-brand-royal"
+            className="h-9 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-brand-royal"
           >
             <option value="all">Semua Cabang</option>
             {data?.branches.map((b) => (
@@ -158,7 +158,7 @@ export default function AdminDashboardPage() {
 
           <button
             onClick={load}
-            className="h-10 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 text-xs font-semibold"
+            className="h-9 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Muat Ulang</span>
@@ -167,7 +167,7 @@ export default function AdminDashboardPage() {
           <button
             onClick={handleExport}
             disabled={!data}
-            className="h-10 px-3.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white inline-flex items-center gap-1.5 text-xs font-semibold disabled:opacity-50"
+            className="h-9 px-3.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Excel</span>
@@ -208,8 +208,8 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 6 KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+      {/* 6 KPI Cards — 3x2 on standard laptops (no Rp truncation!), 6x1 on wide screens */}
+      <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3.5">
         <KpiCard
           label="Total Omzet"
           value={data ? formatRupiah(data.kpi.revenue) : "-"}
@@ -344,7 +344,7 @@ export default function AdminDashboardPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.branchPerformance} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="branchName" tick={{ fontSize: 11, fill: "#334155" }} axisLine={{ stroke: "#CBD5E1" }} />
+                  <XAxis dataKey="branchName" interval={0} tick={{ fontSize: 10.5, fill: "#334155" }} axisLine={{ stroke: "#CBD5E1" }} />
                   <YAxis
                     tickFormatter={(v) => `${Math.round(v / 1000000)}jt`}
                     tick={{ fontSize: 11, fill: "#475569" }}
@@ -554,11 +554,11 @@ function KpiCard({
     <div
       className={`bg-white rounded-2xl border border-slate-200 border-t-4 ${accent} p-4 shadow-card min-w-0`}
     >
-      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide truncate">
+      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
         {label}
       </p>
-      <p className={`text-lg font-extrabold tabular-nums mt-1 truncate ${valueClass}`}>{value}</p>
-      <p className="text-[11px] text-slate-500 mt-0.5 truncate">{sub}</p>
+      <p className={`text-lg xl:text-xl font-extrabold tabular-nums mt-1 ${valueClass}`}>{value}</p>
+      <p className="text-[11px] text-slate-500 mt-0.5">{sub}</p>
     </div>
   );
 }

@@ -44,6 +44,15 @@ export default function AdminSlipPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (!detail) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDetail(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [detail]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return slips;
@@ -267,7 +276,11 @@ export default function AdminSlipPage() {
                   {periodLabel} • {detail.schemeName}
                 </p>
               </div>
-              <button onClick={() => setDetail(null)} className="p-1 text-slate-500">
+              <button
+                onClick={() => setDetail(null)}
+                aria-label="Tutup"
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
