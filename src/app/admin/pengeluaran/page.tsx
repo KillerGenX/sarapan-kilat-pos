@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Edit3, X, Camera, Image as ImageIcon } from "lucide-react";
+import { Plus, Trash2, Edit3, X, Camera, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
+import { MoneyInput } from "@/components/ui/MoneyInput";
+import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
 import { listBranches } from "@/lib/services/branches";
 import {
   createOwnerExpense,
@@ -34,6 +36,8 @@ export default function AdminPengeluaranPage() {
   const [ownerItems, setOwnerItems] = useState<OwnerExpense[]>([]);
   const [posItems, setPosItems] = useState<CashOut[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<OwnerExpense | null>(null);
@@ -49,6 +53,7 @@ export default function AdminPengeluaranPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const [br, oe, co] = await Promise.all([
         listBranches(true),
@@ -59,7 +64,9 @@ export default function AdminPengeluaranPage() {
       setOwnerItems(oe);
       setPosItems(co);
     } catch (err) {
-      showToast(getErrorMessage(err), "error");
+      const msg = getErrorMessage(err);
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -68,6 +75,15 @@ export default function AdminPengeluaranPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalOpen, saving]);
 
   function openNew() {
     setEditing(null);
@@ -138,18 +154,23 @@ export default function AdminPengeluaranPage() {
   }
 
   async function handleDelete(id: string) {
+    if (deletingId) return;
     if (!window.confirm("Hapus catatan pengeluaran ini?")) return;
+    setDeletingId(id);
     try {
       await deleteOwnerExpense(id);
       showToast("Pengeluaran dihapus.");
       load();
     } catch (err) {
       showToast(getErrorMessage(err), "error");
+    } finally {
+      setDeletingId(null);
     }
   }
 
   const totalOwner = ownerItems.reduce((a, x) => a + Number(x.amount), 0);
   const totalPos = posItems.reduce((a, x) => a + Number(x.amount), 0);
+  const hasData = ownerItems.length > 0 || posItems.length > 0;
 
   return (
     <div className="space-y-5">
@@ -163,7 +184,7 @@ export default function AdminPengeluaranPage() {
         {tab === "owner" && (
           <button
             onClick={openNew}
-            className="h-10 px-4 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
+            className="h-10 px-4 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto transition active:scale-[0.98]"
           >
             <Plus className="w-4 h-4" /> Tambah Pengeluaran
           </button>
@@ -188,7 +209,7 @@ export default function AdminPengeluaranPage() {
       <div className="inline-flex bg-slate-200/70 p-1 rounded-xl">
         <button
           onClick={() => setTab("owner")}
-          className={`px-4 h-9 rounded-lg text-xs font-bold transition ${
+          className={`px-4 h-9 rounded-lg text-xs font-bold transition active:scale-[0.98] ${
             tab === "owner" ? "bg-white text-brand-navy shadow-sm" : "text-slate-600"
           }`}
         >
@@ -196,7 +217,7 @@ export default function AdminPengeluaranPage() {
         </button>
         <button
           onClick={() => setTab("pos")}
-          className={`px-4 h-9 rounded-lg text-xs font-bold transition ${
+          className={`px-4 h-9 rounded-lg text-xs font-bold transition active:scale-[0.98] ${
             tab === "pos" ? "bg-white text-brand-navy shadow-sm" : "text-slate-600"
           }`}
         >
@@ -204,109 +225,138 @@ export default function AdminPengeluaranPage() {
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
-        <div className="overflow-x-auto">
-          {tab === "owner" ? (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                  <th className="text-left font-bold px-4 py-3">Tanggal</th>
-                  <th className="text-left font-bold px-3 py-3">Cabang / Unit</th>
-                  <th className="text-left font-bold px-3 py-3">Kategori</th>
-                  <th className="text-left font-bold px-3 py-3">Keterangan</th>
-                  <th className="text-right font-bold px-3 py-3">Nominal</th>
-                  <th className="text-right font-bold px-4 py-3">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 tabular-nums">
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} className="text-center py-8 text-slate-400">Memuat...</td>
-                  </tr>
-                ) : ownerItems.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="text-center py-8 text-slate-400">Belum ada pengeluaran owner.</td>
-                  </tr>
-                ) : (
-                  ownerItems.map((it) => (
-                    <tr key={it.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-medium whitespace-nowrap">{formatDateID(it.expense_date, "short")}</td>
-                      <td className="px-3 py-3 font-semibold">{it.branch?.name ?? "Umum (Pusat)"}</td>
-                      <td className="px-3 py-3">{it.category}</td>
-                      <td className="px-3 py-3 text-slate-600">{it.description || "-"}</td>
-                      <td className="px-3 py-3 text-right font-bold text-slate-900">{formatRupiah(it.amount)}</td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          {it.proof_photo_url && (
-                            <a href={it.proof_photo_url} target="_blank" rel="noreferrer" className="p-1.5 rounded-lg bg-blue-50 text-brand-royal">
-                              <ImageIcon className="w-4 h-4" />
-                            </a>
-                          )}
-                          <button onClick={() => openEdit(it)} className="p-1.5 rounded-lg bg-slate-100 text-slate-700">
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => handleDelete(it.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
+      {loading && !hasData && !errorMsg ? (
+        <TableSkeleton rows={5} cols={6} />
+      ) : errorMsg && !hasData ? (
+        <ErrorRetryCard message={errorMsg} onRetry={load} />
+      ) : (
+        <>
+          <RefreshingBar active={loading && hasData} label="Memperbarui data pengeluaran..." />
+          <div className={`bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden transition-opacity ${loading && hasData ? "opacity-75" : "opacity-100"}`}>
+            <div className="overflow-x-auto">
+              {tab === "owner" ? (
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                      <th className="text-left font-bold px-4 py-3">Tanggal</th>
+                      <th className="text-left font-bold px-3 py-3">Cabang / Unit</th>
+                      <th className="text-left font-bold px-3 py-3">Kategori</th>
+                      <th className="text-left font-bold px-3 py-3">Keterangan</th>
+                      <th className="text-right font-bold px-3 py-3">Nominal</th>
+                      <th className="text-right font-bold px-4 py-3">Aksi</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          ) : (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                  <th className="text-left font-bold px-4 py-3">Tanggal</th>
-                  <th className="text-left font-bold px-3 py-3">Cabang</th>
-                  <th className="text-left font-bold px-3 py-3">Kategori</th>
-                  <th className="text-left font-bold px-3 py-3">Keterangan</th>
-                  <th className="text-right font-bold px-3 py-3">Nominal</th>
-                  <th className="text-right font-bold px-4 py-3">Bukti</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 tabular-nums">
-                {posItems.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="text-center py-8 text-slate-400">Belum ada kas keluar dari cabang.</td>
-                  </tr>
-                ) : (
-                  posItems.map((it) => (
-                    <tr key={it.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-medium whitespace-nowrap">{formatDateID(it.shift_date, "short")}</td>
-                      <td className="px-3 py-3 font-semibold">{it.branch?.name ?? "-"}</td>
-                      <td className="px-3 py-3">{it.category}</td>
-                      <td className="px-3 py-3 text-slate-600">{it.description || "-"}</td>
-                      <td className="px-3 py-3 text-right font-bold text-amber-800">{formatRupiah(it.amount)}</td>
-                      <td className="px-4 py-3 text-right">
-                        {it.proof_photo_url ? (
-                          <a href={it.proof_photo_url} target="_blank" rel="noreferrer" className="text-brand-royal font-semibold">
-                            Foto
-                          </a>
-                        ) : (
-                          <span className="text-slate-400">-</span>
-                        )}
-                      </td>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {ownerItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="text-center py-8 text-slate-400">Belum ada pengeluaran owner.</td>
+                      </tr>
+                    ) : (
+                      ownerItems.map((it) => (
+                        <tr key={it.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3 font-medium whitespace-nowrap">{formatDateID(it.expense_date, "short")}</td>
+                          <td className="px-3 py-3 font-semibold">{it.branch?.name ?? "Umum (Pusat)"}</td>
+                          <td className="px-3 py-3">{it.category}</td>
+                          <td className="px-3 py-3 text-slate-600">{it.description || "-"}</td>
+                          <td className="px-3 py-3 text-right font-bold text-slate-900">{formatRupiah(it.amount)}</td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              {it.proof_photo_url && (
+                                <a href={it.proof_photo_url} target="_blank" rel="noreferrer" className="p-1.5 rounded-lg bg-blue-50 text-brand-royal transition active:scale-[0.98]">
+                                  <ImageIcon className="w-4 h-4" />
+                                </a>
+                              )}
+                              <button onClick={() => openEdit(it)} className="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition active:scale-[0.98]">
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDelete(it.id)}
+                                disabled={deletingId === it.id}
+                                className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition active:scale-[0.98] disabled:opacity-60"
+                                title="Hapus pengeluaran"
+                              >
+                                {deletingId === it.id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-4 h-4" />
+                                )}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                      <th className="text-left font-bold px-4 py-3">Tanggal</th>
+                      <th className="text-left font-bold px-3 py-3">Cabang</th>
+                      <th className="text-left font-bold px-3 py-3">Kategori</th>
+                      <th className="text-left font-bold px-3 py-3">Keterangan</th>
+                      <th className="text-right font-bold px-3 py-3">Nominal</th>
+                      <th className="text-right font-bold px-4 py-3">Bukti</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {posItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="text-center py-8 text-slate-400">Belum ada kas keluar dari cabang.</td>
+                      </tr>
+                    ) : (
+                      posItems.map((it) => (
+                        <tr key={it.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3 font-medium whitespace-nowrap">{formatDateID(it.shift_date, "short")}</td>
+                          <td className="px-3 py-3 font-semibold">{it.branch?.name ?? "-"}</td>
+                          <td className="px-3 py-3">{it.category}</td>
+                          <td className="px-3 py-3 text-slate-600">{it.description || "-"}</td>
+                          <td className="px-3 py-3 text-right font-bold text-amber-800">{formatRupiah(it.amount)}</td>
+                          <td className="px-4 py-3 text-right">
+                            {it.proof_photo_url ? (
+                              <a href={it.proof_photo_url} target="_blank" rel="noreferrer" className="text-brand-royal font-semibold">
+                                Foto
+                              </a>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Add/Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <form onSubmit={handleSubmit} className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          onClick={() => {
+            if (!saving) setModalOpen(false);
+          }}
+        >
+          <form
+            onSubmit={handleSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
                 {editing ? "Edit Pengeluaran" : "Tambah Pengeluaran Owner"}
               </h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-slate-500">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setModalOpen(false)}
+                aria-label="Tutup"
+                className="p-1 text-slate-500 hover:text-slate-800 transition active:scale-[0.98] disabled:opacity-40"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -346,20 +396,12 @@ export default function AdminPengeluaranPage() {
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={form.amountText}
-                  onChange={(e) => {
-                    const n = parseNumericInput(e.target.value);
-                    setForm((p) => ({ ...p, amountText: n ? n.toLocaleString("id-ID") : "" }));
-                  }}
-                  className="w-full h-10 px-3 rounded-xl border border-slate-300 font-bold tabular-nums"
-                />
-              </div>
+              <MoneyInput
+                label="Nominal"
+                value={form.amountText}
+                onChange={(val) => setForm((p) => ({ ...p, amountText: val }))}
+                required
+              />
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Keterangan</label>
                 <input
@@ -380,11 +422,21 @@ export default function AdminPengeluaranPage() {
             </div>
 
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="h-10 px-4 rounded-xl border border-slate-300 text-xs font-semibold">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setModalOpen(false)}
+                className="h-10 px-4 rounded-xl border border-slate-300 text-xs font-semibold transition active:scale-[0.98] disabled:opacity-50"
+              >
                 Batal
               </button>
-              <button type="submit" disabled={saving} className="h-10 px-4 rounded-xl bg-brand-royal text-white text-xs font-bold">
-                {saving ? "Menyimpan..." : "Simpan"}
+              <button
+                type="submit"
+                disabled={saving}
+                className="h-10 px-4 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-[0.98] disabled:opacity-60"
+              >
+                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{saving ? (photoFile ? "Mengunggah foto..." : "Menyimpan...") : "Simpan"}</span>
               </button>
             </div>
           </form>

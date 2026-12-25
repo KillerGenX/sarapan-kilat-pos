@@ -23,8 +23,10 @@ import {
   CheckCircle2,
   Clock,
   TrendingUp,
+  Loader2,
 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
+import { DashboardSkeleton, ErrorRetryCard, RefreshingBar } from "@/components/ui/Skeleton";
 import { getDashboardData } from "@/lib/services/analytics";
 import { exportDashboardExcel } from "@/lib/domain/excelExport";
 import { formatNumber, formatPercent, formatRupiah, formatTimeID } from "@/lib/domain/pricing";
@@ -59,6 +61,8 @@ export default function AdminDashboardPage() {
 
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const activeRange = useMemo(() => {
     if (preset === "custom") return { startDate: customStart, endDate: customEnd };
@@ -75,6 +79,7 @@ export default function AdminDashboardPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const res = await getDashboardData({
         startDate: activeRange.startDate,
@@ -83,7 +88,9 @@ export default function AdminDashboardPage() {
       });
       setData(res);
     } catch (err) {
-      showToast(getErrorMessage(err), "error");
+      const msg = getErrorMessage(err);
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -93,10 +100,21 @@ export default function AdminDashboardPage() {
     load();
   }, [load]);
 
-  function handleExport() {
-    if (!data) return;
-    exportDashboardExcel(data, periodLabel);
-    showToast("File Excel BI berhasil diunduh.");
+  async function handleExport() {
+    if (!data || exporting) return;
+    setExporting(true);
+    try {
+      const selectedBranchName =
+        branchId === "all"
+          ? "Semua Cabang"
+          : data.branches.find((b) => b.id === branchId)?.name ?? "Cabang";
+      await exportDashboardExcel(data, periodLabel, selectedBranchName);
+      showToast("File Excel BI profesional berhasil diunduh.");
+    } catch (err) {
+      showToast(getErrorMessage(err), "error");
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -108,7 +126,7 @@ export default function AdminDashboardPage() {
             Dashboard BI
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Pantauan performa 4 cabang, margin, dan audit kas harian • {periodLabel}
+            Ringkasan omzet, margin, dan audit kas seluruh cabang • {periodLabel}
           </p>
         </div>
 
@@ -158,7 +176,8 @@ export default function AdminDashboardPage() {
 
           <button
             onClick={load}
-            className="h-9 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap"
+            disabled={loading}
+            className="h-9 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Muat Ulang</span>
@@ -166,16 +185,28 @@ export default function AdminDashboardPage() {
 
           <button
             onClick={handleExport}
-            disabled={!data}
-            className="h-9 px-3.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap disabled:opacity-50"
+            disabled={!data || exporting}
+            className="h-9 px-3.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] disabled:opacity-50"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export Excel</span>
+            {exporting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            <span>{exporting ? "Menyiapkan Excel..." : "Export Excel"}</span>
           </button>
         </div>
       </div>
 
-      {/* Live 4-Branch Shift Status Strip */}
+      {loading && !data ? (
+        <DashboardSkeleton />
+      ) : errorMsg && !data ? (
+        <ErrorRetryCard message={errorMsg} onRetry={load} />
+      ) : (
+        <>
+          <RefreshingBar active={loading && !!data} label="Memperbarui data dashboard..." />
+          <div className={`space-y-5 transition-opacity ${loading && data ? "opacity-75" : "opacity-100"}`}>
+      {/* Live Branch Shift Status Strip */}
       {data && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {data.branches.map((b) => {
@@ -336,7 +367,7 @@ export default function AdminDashboardPage() {
 
         <div className="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 lg:p-5 shadow-card">
           <div className="mb-3">
-            <h2 className="text-sm font-bold text-brand-navy">Perbandingan 4 Cabang</h2>
+            <h2 className="text-sm font-bold text-brand-navy">Perbandingan Cabang</h2>
             <p className="text-[11px] text-slate-500">Omzet dan untung kotor per lapak</p>
           </div>
           <div className="h-72 w-full">
@@ -532,6 +563,9 @@ export default function AdminDashboardPage() {
             </table>
           </div>
         </div>
+      )}
+          </div>
+        </>
       )}
     </div>
   );

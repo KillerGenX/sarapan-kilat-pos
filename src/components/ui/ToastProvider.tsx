@@ -39,19 +39,26 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((item) => (
           <div
             key={item.id}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm font-medium shadow-lg border ${
+            role="status"
+            aria-live="polite"
+            className={`pointer-events-auto animate-toast-in flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm font-medium shadow-lg border backdrop-blur-sm ${
               item.kind === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                ? "bg-emerald-50/95 border-emerald-200 text-emerald-900"
                 : item.kind === "error"
-                ? "bg-red-50 border-red-200 text-red-900"
-                : "bg-slate-900 border-slate-700 text-white"
+                ? "bg-red-50/95 border-red-200 text-red-900"
+                : "bg-slate-900/95 border-slate-700 text-white"
             }`}
           >
             {item.kind === "success" && <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />}
             {item.kind === "error" && <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />}
-            {item.kind === "info" && <Info className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />}
+            {item.kind === "info" && <Info className="w-5 h-5 text-brand-yellow shrink-0 mt-0.5" />}
             <span className="flex-1 leading-snug">{item.message}</span>
-            <button onClick={() => remove(item.id)} className="opacity-60 hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => remove(item.id)}
+              aria-label="Tutup notifikasi"
+              className="opacity-60 hover:opacity-100 transition active:scale-90"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>

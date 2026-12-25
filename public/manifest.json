@@ -1,7 +1,7 @@
 {
-  "name": "Sarapan Kilat POS",
+  "name": "Sarapan Kilat",
   "short_name": "Sarapan Kilat",
-  "description": "Aplikasi POS konsinyasi mobile-first dan Dashboard BI untuk Sarapan Kilat Pekanbaru.",
+  "description": "Aplikasi kasir harian dan laporan keuangan untuk Sarapan Kilat Pekanbaru.",
   "start_url": "/login",
   "display": "standalone",
   "orientation": "portrait",

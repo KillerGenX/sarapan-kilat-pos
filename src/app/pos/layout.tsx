@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Clock, PackageCheck, Wallet, Lock, LogOut, Zap } from "lucide-react";
+import { Clock, PackageCheck, Wallet, Lock, LogOut, Loader2 } from "lucide-react";
 import { RequireAuth, useAuth } from "@/lib/auth/session";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
 
 const POS_TABS = [
@@ -18,8 +19,11 @@ function PosShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
     logout();
     router.replace("/login");
   }
@@ -30,27 +34,31 @@ function PosShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 bg-brand-navy text-white shadow-sm">
         <div className="h-1 bg-brand-red" />
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4 text-white fill-white" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold leading-tight truncate">
-                {user?.branch_name ?? "POS Cabang"}
-              </p>
-              <p className="text-[11px] text-slate-300 leading-tight truncate">
-                {user?.full_name}
-              </p>
-            </div>
-          </div>
+          <BrandLogo
+            variant="compact"
+            size="sm"
+            title={user?.branch_name ?? "POS Cabang"}
+            subtitle={user?.full_name ?? ""}
+          />
 
           <button
+            type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold transition shrink-0"
+            disabled={loggingOut}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold transition active:scale-[0.98] shrink-0 disabled:opacity-60"
             aria-label="Keluar"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar</span>
+            {loggingOut ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Keluar...</span>
+              </>
+            ) : (
+              <>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Keluar</span>
+              </>
+            )}
           </button>
         </div>
       </header>
@@ -69,14 +77,14 @@ function PosShell({ children }: { children: React.ReactNode }) {
                 key={tab.href}
                 href={tab.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition",
+                  "flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition active:scale-95",
                   active ? "text-brand-royal" : "text-slate-500 hover:text-slate-800"
                 )}
               >
                 <span
                   className={cn(
-                    "px-3 py-1 rounded-full transition",
-                    active ? "bg-blue-50" : "bg-transparent"
+                    "px-3.5 py-1 rounded-full transition-colors",
+                    active ? "bg-brand-royal/10 ring-1 ring-brand-royal/20" : "bg-transparent"
                   )}
                 >
                   <Icon className="w-5 h-5" />

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Edit3, X, Search } from "lucide-react";
+import { Plus, Edit3, X, Search, RefreshCw, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
+import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
 import { createBranch, listBranches, updateBranch } from "@/lib/services/branches";
 import {
   createPriceTier,
@@ -31,6 +32,8 @@ export default function AdminMasterPage() {
   const { showToast } = useToast();
   const [tab, setTab] = useState<MasterTab>("pricing");
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const [branches, setBranches] = useState<Branch[]>([]);
   const [tiers, setTiers] = useState<PriceTier[]>([]);
@@ -81,6 +84,7 @@ export default function AdminMasterPage() {
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const [br, tr, sc, co, us] = await Promise.all([
         listBranches(true),
@@ -95,7 +99,9 @@ export default function AdminMasterPage() {
       setConsignors(co);
       setUsers(us);
     } catch (err) {
-      showToast(getErrorMessage(err), "error");
+      const msg = getErrorMessage(err);
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -122,6 +128,7 @@ export default function AdminMasterPage() {
   }
   async function saveBranch(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     try {
       if (branchModal.editing) {
         await updateBranch(branchModal.editing.id, {
@@ -146,6 +153,8 @@ export default function AdminMasterPage() {
       loadAll();
     } catch (err) {
       showToast(getErrorMessage(err), "error");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -160,6 +169,7 @@ export default function AdminMasterPage() {
   }
   async function saveTier(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     try {
       if (tierModal.editing) {
         await updatePriceTier(tierModal.editing.id, {
@@ -180,6 +190,8 @@ export default function AdminMasterPage() {
       loadAll();
     } catch (err) {
       showToast(getErrorMessage(err), "error");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -199,6 +211,7 @@ export default function AdminMasterPage() {
   }
   async function saveScheme(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     try {
       await savePricingSchemeWithRates({
         id: schemeModal.editing?.id,
@@ -217,6 +230,8 @@ export default function AdminMasterPage() {
       loadAll();
     } catch (err) {
       showToast(getErrorMessage(err), "error");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -251,6 +266,7 @@ export default function AdminMasterPage() {
   }
   async function saveConsignor(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     try {
       const m10 = conForm.custom_margin_10k.trim() === "" ? null : Number(conForm.custom_margin_10k);
       const m5 = conForm.custom_margin_5k.trim() === "" ? null : Number(conForm.custom_margin_5k);
@@ -284,6 +300,8 @@ export default function AdminMasterPage() {
       loadAll();
     } catch (err) {
       showToast(getErrorMessage(err), "error");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -298,6 +316,7 @@ export default function AdminMasterPage() {
   }
   async function saveUser(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     try {
       if (userModal.editing) {
         await updateUser(userModal.editing.id, {
@@ -322,16 +341,36 @@ export default function AdminMasterPage() {
       loadAll();
     } catch (err) {
       showToast(getErrorMessage(err), "error");
+    } finally {
+      setSaving(false);
     }
   }
 
+  const hasData =
+    branches.length > 0 ||
+    tiers.length > 0 ||
+    schemes.length > 0 ||
+    consignors.length > 0 ||
+    users.length > 0;
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl lg:text-2xl font-extrabold text-brand-navy">Master Data</h1>
-        <p className="text-sm text-slate-500">
-          Tambah dan edit Cabang, Harga Jual, Harga Modal, Margin / Selisih, Penitip, serta Akun Penjaga.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl lg:text-2xl font-extrabold text-brand-navy">Master Data</h1>
+          <p className="text-sm text-slate-500">
+            Tambah dan edit Cabang, Harga Jual, Harga Modal, Margin / Selisih, Penitip, serta Akun Penjaga.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={loadAll}
+          disabled={loading}
+          className="h-10 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-auto transition active:scale-[0.98] disabled:opacity-60"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          <span>Muat Ulang</span>
+        </button>
       </div>
 
       {/* Tabs */}
@@ -345,7 +384,7 @@ export default function AdminMasterPage() {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-4 h-10 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+            className={`px-4 h-10 rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-[0.98] border ${
               tab === t.key
                 ? "bg-brand-navy text-white border-brand-navy"
                 : "bg-white text-slate-700 border-slate-200 hover:border-brand-royal"
@@ -356,12 +395,14 @@ export default function AdminMasterPage() {
         ))}
       </div>
 
-      {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">
-          Memuat master data...
-        </div>
+      {loading && !hasData && !errorMsg ? (
+        <TableSkeleton rows={6} cols={5} />
+      ) : errorMsg && !hasData ? (
+        <ErrorRetryCard message={errorMsg} onRetry={loadAll} />
       ) : (
         <>
+          <RefreshingBar active={loading && hasData} label="Memperbarui master data..." />
+          <div className={`transition-opacity ${loading && hasData ? "opacity-75" : "opacity-100"}`}>
           {/* TAB 1: SKEMA HARGA & TIER */}
           {tab === "pricing" && (
             <div className="space-y-5">
@@ -374,7 +415,7 @@ export default function AdminMasterPage() {
                   </div>
                   <button
                     onClick={() => openTier(null)}
-                    className="h-9 px-3 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1"
+                    className="h-9 px-3 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1 transition active:scale-[0.98]"
                   >
                     <Plus className="w-3.5 h-3.5" /> Tambah Tier
                   </button>
@@ -400,7 +441,7 @@ export default function AdminMasterPage() {
                             </span>
                           </td>
                           <td className="px-4 py-2.5 text-right">
-                            <button onClick={() => openTier(t)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">
+                            <button onClick={() => openTier(t)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]">
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
                           </td>
@@ -422,7 +463,7 @@ export default function AdminMasterPage() {
                   </div>
                   <button
                     onClick={() => openScheme(null)}
-                    className="h-9 px-3 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1"
+                    className="h-9 px-3 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1 transition active:scale-[0.98]"
                   >
                     <Plus className="w-3.5 h-3.5" /> Tambah Skema
                   </button>
@@ -435,7 +476,7 @@ export default function AdminMasterPage() {
                           <p className="text-sm font-bold text-slate-900">{s.name}</p>
                           <p className="text-[11px] text-slate-500">{s.description || (s.commission_type === "percent" ? "Bagi hasil persentase" : "Nominal tetap")}</p>
                         </div>
-                        <button onClick={() => openScheme(s)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">
+                        <button onClick={() => openScheme(s)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]">
                           <Edit3 className="w-4 h-4" />
                         </button>
                       </div>
@@ -468,16 +509,26 @@ export default function AdminMasterPage() {
                 <div className="relative flex-1 max-w-sm">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="search"
+                    type="text"
                     placeholder="Cari nama penitip / no WA..."
                     value={conSearch}
                     onChange={(e) => setConSearch(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-300 text-xs"
+                    className="w-full h-9 pl-9 pr-9 rounded-xl border border-slate-300 text-xs"
                   />
+                  {conSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setConSearch("")}
+                      aria-label="Hapus pencarian penitip"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition active:scale-[0.98]"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
                 </div>
                 <button
                   onClick={() => openConsignor(null)}
-                  className="h-9 px-3.5 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1 self-start sm:self-auto"
+                  className="h-9 px-3.5 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1 self-start sm:self-auto transition active:scale-[0.98]"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tambah Penitip
                 </button>
@@ -515,7 +566,7 @@ export default function AdminMasterPage() {
                           </span>
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          <button onClick={() => openConsignor(c)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">
+                          <button onClick={() => openConsignor(c)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]">
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                         </td>
@@ -534,7 +585,7 @@ export default function AdminMasterPage() {
                 <h2 className="text-sm font-bold text-brand-navy">Daftar Cabang / Lapak</h2>
                 <button
                   onClick={() => openBranch(null)}
-                  className="h-9 px-3.5 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1"
+                  className="h-9 px-3.5 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1 transition active:scale-[0.98]"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tambah Cabang
                 </button>
@@ -564,7 +615,7 @@ export default function AdminMasterPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <button onClick={() => openBranch(b)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">
+                          <button onClick={() => openBranch(b)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]">
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                         </td>
@@ -583,7 +634,7 @@ export default function AdminMasterPage() {
                 <h2 className="text-sm font-bold text-brand-navy">Akun Owner &amp; Penjaga Cabang</h2>
                 <button
                   onClick={() => openUser(null)}
-                  className="h-9 px-3.5 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1"
+                  className="h-9 px-3.5 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1 transition active:scale-[0.98]"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tambah Akun
                 </button>
@@ -613,7 +664,7 @@ export default function AdminMasterPage() {
                           </span>
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          <button onClick={() => openUser(u)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">
+                          <button onClick={() => openUser(u)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]">
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                         </td>
@@ -624,12 +675,13 @@ export default function AdminMasterPage() {
               </div>
             </div>
           )}
+          </div>
         </>
       )}
 
       {/* === MODALS === */}
       {branchModal.open && (
-        <Modal title={branchModal.editing ? "Edit Cabang" : "Tambah Cabang"} onClose={() => setBranchModal({ open: false, editing: null })}>
+        <Modal saving={saving} title={branchModal.editing ? "Edit Cabang" : "Tambah Cabang"} onClose={() => setBranchModal({ open: false, editing: null })}>
           <form onSubmit={saveBranch} className="space-y-3 text-xs">
             {!branchModal.editing && (
               <Field label="Kode Unik (mis. PANAM)">
@@ -653,13 +705,13 @@ export default function AdminMasterPage() {
                 <input type="checkbox" checked={branchForm.is_active} onChange={(e) => setBranchForm((p) => ({ ...p, is_active: e.target.checked }))} /> Cabang Aktif
               </label>
             )}
-            <SaveButtons onCancel={() => setBranchModal({ open: false, editing: null })} />
+            <SaveButtons saving={saving} onCancel={() => setBranchModal({ open: false, editing: null })} />
           </form>
         </Modal>
       )}
 
       {tierModal.open && (
-        <Modal title={tierModal.editing ? "Edit Tier Harga Jual" : "Tambah Tier Harga Jual"} onClose={() => setTierModal({ open: false, editing: null })}>
+        <Modal saving={saving} title={tierModal.editing ? "Edit Tier Harga Jual" : "Tambah Tier Harga Jual"} onClose={() => setTierModal({ open: false, editing: null })}>
           <form onSubmit={saveTier} className="space-y-3 text-xs">
             {!tierModal.editing && (
               <Field label="Kode (mis. BOX_15K)">
@@ -677,13 +729,13 @@ export default function AdminMasterPage() {
                 <input type="checkbox" checked={tierForm.is_active} onChange={(e) => setTierForm((p) => ({ ...p, is_active: e.target.checked }))} /> Tier Aktif
               </label>
             )}
-            <SaveButtons onCancel={() => setTierModal({ open: false, editing: null })} />
+            <SaveButtons saving={saving} onCancel={() => setTierModal({ open: false, editing: null })} />
           </form>
         </Modal>
       )}
 
       {schemeModal.open && (
-        <Modal title={schemeModal.editing ? "Edit Skema Harga & Margin" : "Tambah Skema Harga"} onClose={() => setSchemeModal({ open: false, editing: null })}>
+        <Modal saving={saving} title={schemeModal.editing ? "Edit Skema Harga & Margin" : "Tambah Skema Harga"} onClose={() => setSchemeModal({ open: false, editing: null })}>
           <form onSubmit={saveScheme} className="space-y-3 text-xs">
             {!schemeModal.editing && (
               <Field label="Kode (mis. BAGI_HASIL_20)">
@@ -738,13 +790,13 @@ export default function AdminMasterPage() {
             <Field label="Deskripsi">
               <input value={schemeForm.description} onChange={(e) => setSchemeForm((p) => ({ ...p, description: e.target.value }))} className="w-full h-10 px-3 rounded-xl border border-slate-300" />
             </Field>
-            <SaveButtons onCancel={() => setSchemeModal({ open: false, editing: null })} />
+            <SaveButtons saving={saving} onCancel={() => setSchemeModal({ open: false, editing: null })} />
           </form>
         </Modal>
       )}
 
       {conModal.open && (
-        <Modal title={conModal.editing ? "Edit Penitip" : "Tambah Penitip"} onClose={() => setConModal({ open: false, editing: null })}>
+        <Modal saving={saving} title={conModal.editing ? "Edit Penitip" : "Tambah Penitip"} onClose={() => setConModal({ open: false, editing: null })}>
           <form onSubmit={saveConsignor} className="space-y-3 text-xs">
             <Field label="Nama Penitip">
               <input required value={conForm.name} onChange={(e) => setConForm((p) => ({ ...p, name: e.target.value }))} className="w-full h-10 px-3 rounded-xl border border-slate-300" />
@@ -788,13 +840,13 @@ export default function AdminMasterPage() {
                 </label>
               )}
             </div>
-            <SaveButtons onCancel={() => setConModal({ open: false, editing: null })} />
+            <SaveButtons saving={saving} onCancel={() => setConModal({ open: false, editing: null })} />
           </form>
         </Modal>
       )}
 
       {userModal.open && (
-        <Modal title={userModal.editing ? "Edit Akun Pengguna" : "Tambah Akun Pengguna"} onClose={() => setUserModal({ open: false, editing: null })}>
+        <Modal saving={saving} title={userModal.editing ? "Edit Akun Pengguna" : "Tambah Akun Pengguna"} onClose={() => setUserModal({ open: false, editing: null })}>
           <form onSubmit={saveUser} className="space-y-3 text-xs">
             {!userModal.editing && (
               <Field label="Username (tanpa spasi)">
@@ -827,7 +879,7 @@ export default function AdminMasterPage() {
                 <input type="checkbox" checked={userForm.is_active} onChange={(e) => setUserForm((p) => ({ ...p, is_active: e.target.checked }))} /> Akun Aktif
               </label>
             )}
-            <SaveButtons onCancel={() => setUserModal({ open: false, editing: null })} />
+            <SaveButtons saving={saving} onCancel={() => setUserModal({ open: false, editing: null })} />
           </form>
         </Modal>
       )}
@@ -835,13 +887,48 @@ export default function AdminMasterPage() {
   );
 }
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Modal({
+  title,
+  onClose,
+  saving = false,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  saving?: boolean;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, saving]);
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+      onClick={() => {
+        if (!saving) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl"
+      >
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-slate-900">{title}</h3>
-          <button type="button" onClick={onClose} className="p-1 text-slate-500">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onClose}
+            aria-label="Tutup"
+            className="p-1 text-slate-500 hover:text-slate-800 transition active:scale-[0.98] disabled:opacity-40"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -860,14 +947,24 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function SaveButtons({ onCancel }: { onCancel: () => void }) {
+function SaveButtons({ onCancel, saving = false }: { onCancel: () => void; saving?: boolean }) {
   return (
     <div className="flex justify-end gap-2 pt-2">
-      <button type="button" onClick={onCancel} className="h-10 px-4 rounded-xl border border-slate-300 font-semibold text-slate-700">
+      <button
+        type="button"
+        disabled={saving}
+        onClick={onCancel}
+        className="h-10 px-4 rounded-xl border border-slate-300 font-semibold text-slate-700 transition active:scale-[0.98] disabled:opacity-50"
+      >
         Batal
       </button>
-      <button type="submit" className="h-10 px-4 rounded-xl bg-brand-royal text-white font-bold">
-        Simpan
+      <button
+        type="submit"
+        disabled={saving}
+        className="h-10 px-4 rounded-xl bg-brand-royal text-white font-bold inline-flex items-center gap-1.5 transition active:scale-[0.98] disabled:opacity-60"
+      >
+        {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+        <span>{saving ? "Menyimpan..." : "Simpan"}</span>
       </button>
     </div>
   );

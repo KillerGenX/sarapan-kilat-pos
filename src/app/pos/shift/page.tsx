@@ -10,9 +10,13 @@ import {
   Wallet,
   ArrowRight,
   AlertCircle,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth/session";
 import { useToast } from "@/components/ui/ToastProvider";
+import { MoneyInput } from "@/components/ui/MoneyInput";
+import { ErrorRetryCard, PosCardSkeleton, RefreshingBar } from "@/components/ui/Skeleton";
 import { getShiftByDateAndBranch, openShift } from "@/lib/services/shifts";
 import { listEntriesByShift } from "@/lib/services/consignments";
 import { listCashOutsByShift } from "@/lib/services/expenses";
@@ -27,6 +31,9 @@ export default function PosShiftPage() {
 
   const [shift, setShift] = useState<Shift | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const [staffName, setStaffName] = useState(user?.full_name ?? "");
@@ -40,12 +47,17 @@ export default function PosShiftPage() {
     totalCashOuts: 0,
   });
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (isRefresh = false) => {
     if (!user?.branch_id) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setErrorMsg("");
     try {
       const current = await getShiftByDateAndBranch(today, user.branch_id);
       setShift(current);
@@ -73,16 +85,20 @@ export default function PosShiftPage() {
           totalCashOuts,
         });
       }
+      setHasLoaded(true);
     } catch (err) {
-      showToast(getErrorMessage(err), "error");
+      const msg = getErrorMessage(err);
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [user?.branch_id, today, showToast]);
 
   useEffect(() => {
     setStaffName(user?.full_name ?? "");
-    loadData();
+    loadData(false);
   }, [user?.full_name, loadData]);
 
   async function handleOpenShift(e: React.FormEvent) {
@@ -102,6 +118,7 @@ export default function PosShiftPage() {
         openingCash: parseNumericInput(openingCashText),
       });
       setShift(created);
+      setHasLoaded(true);
       showToast("Shift berhasil dibuka. Selamat bekerja!");
     } catch (err) {
       showToast(getErrorMessage(err), "error");
@@ -120,7 +137,7 @@ export default function PosShiftPage() {
         </p>
         <Link
           href="/admin/dashboard"
-          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold"
+          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold transition active:scale-[0.98]"
         >
           Ke Dashboard BI
         </Link>
@@ -128,34 +145,46 @@ export default function PosShiftPage() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-card">
-        <div className="w-7 h-7 border-2 border-brand-royal border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-slate-500 mt-3">Memuat status shift...</p>
-      </div>
-    );
+  if (loading && !hasLoaded) {
+    return <PosCardSkeleton count={3} />;
+  }
+
+  if (errorMsg && !hasLoaded) {
+    return <ErrorRetryCard message={errorMsg} onRetry={() => loadData(false)} />;
   }
 
   return (
     <div className="space-y-4">
+      <RefreshingBar active={refreshing} />
+
       {/* Date Card */}
-      <div className="flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-card">
-        <div>
+      <div className="flex items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-card">
+        <div className="min-w-0">
           <p className="text-xs font-medium text-slate-500">Hari Ini</p>
-          <p className="text-sm font-bold text-slate-900">{formatDateID(today, "full")}</p>
+          <p className="text-sm font-bold text-slate-900 truncate">{formatDateID(today, "full")}</p>
         </div>
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-bold ${
-            !shift
-              ? "bg-slate-100 text-slate-600"
-              : shift.is_locked
-              ? "bg-slate-900 text-white"
-              : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-          }`}
-        >
-          {!shift ? "Belum Buka" : shift.is_locked ? "Sudah Ditutup" : "Shift Aktif"}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => loadData(true)}
+            disabled={refreshing}
+            aria-label="Segarkan data shift"
+            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition active:scale-[0.98] disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+          </button>
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold ${
+              !shift
+                ? "bg-slate-100 text-slate-600"
+                : shift.is_locked
+                ? "bg-slate-900 text-white"
+                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+            }`}
+          >
+            {!shift ? "Belum Buka" : shift.is_locked ? "Sudah Ditutup" : "Shift Aktif"}
+          </span>
+        </div>
       </div>
 
       {/* State 1: Belum Buka Shift */}
@@ -190,47 +219,31 @@ export default function PosShiftPage() {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Kas Awal (Uang Kembalian di Laci)
-              </label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">
-                  Rp
-                </span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={openingCashText}
-                  onChange={(e) => {
-                    const num = parseNumericInput(e.target.value);
-                    setOpeningCashText(num ? num.toLocaleString("id-ID") : "0");
-                  }}
-                  className="w-full h-12 pl-11 pr-4 rounded-xl border border-slate-300 bg-slate-50 text-base font-bold tabular-nums text-slate-900 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none"
-                />
-              </div>
-              <div className="flex gap-2 mt-2">
-                {[0, 100000, 200000, 300000].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setOpeningCashText(preset ? preset.toLocaleString("id-ID") : "0")}
-                    className="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 transition"
-                  >
-                    {preset === 0 ? "Rp 0" : `${preset / 1000}rb`}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <MoneyInput
+              id="opening-cash"
+              label="Kas Awal (Uang Kembalian di Laci)"
+              value={openingCashText}
+              onChange={setOpeningCashText}
+              presets={[0, 100000, 200000, 300000]}
+            />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full h-13 py-3.5 rounded-xl bg-brand-royal hover:bg-brand-royal-hover text-white font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-60"
+            className="w-full min-h-[52px] py-3.5 rounded-xl bg-brand-royal hover:bg-brand-royal-hover text-white font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
           >
-            {submitting ? "Membuka shift..." : "Buka Shift Sekarang"}
-            <ArrowRight className="w-4 h-4" />
+            {submitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Membuka shift...</span>
+              </>
+            ) : (
+              <>
+                <span>Buka Shift Sekarang</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
       )}
@@ -328,7 +341,7 @@ export default function PosShiftPage() {
           <div className="grid grid-cols-2 gap-3">
             <Link
               href="/pos/titipan"
-              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-card hover:border-brand-royal transition flex flex-col gap-2"
+              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-card hover:border-brand-royal transition active:scale-[0.98] flex flex-col gap-2"
             >
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-brand-royal flex items-center justify-center">
                 <PackageCheck className="w-5 h-5" />
@@ -341,7 +354,7 @@ export default function PosShiftPage() {
 
             <Link
               href="/pos/kas-keluar"
-              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-card hover:border-amber-500 transition flex flex-col gap-2"
+              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-card hover:border-amber-500 transition active:scale-[0.98] flex flex-col gap-2"
             >
               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                 <Wallet className="w-5 h-5" />

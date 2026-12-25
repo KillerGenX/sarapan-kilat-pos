@@ -2,9 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Trash2, Lock, AlertCircle, Camera, Image as ImageIcon } from "lucide-react";
+import { Plus, Trash2, Lock, AlertCircle, Camera, Image as ImageIcon, Loader2, RefreshCw } from "lucide-react";
 import { useAuth } from "@/lib/auth/session";
 import { useToast } from "@/components/ui/ToastProvider";
+import { MoneyInput } from "@/components/ui/MoneyInput";
+import { ErrorRetryCard, PosCardSkeleton, RefreshingBar } from "@/components/ui/Skeleton";
 import { getShiftByDateAndBranch } from "@/lib/services/shifts";
 import { createCashOut, deleteCashOut, listCashOutsByShift } from "@/lib/services/expenses";
 import { uploadProofPhoto } from "@/lib/supabase/client";
@@ -22,34 +24,47 @@ export default function PosKasKeluarPage() {
   const [shift, setShift] = useState<Shift | null>(null);
   const [items, setItems] = useState<CashOut[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const [category, setCategory] = useState("Uang Makan");
   const [description, setDescription] = useState("");
   const [amountText, setAmountText] = useState("10.000");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (isRefresh = false) => {
     if (!user?.branch_id) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setErrorMsg("");
     try {
       const s = await getShiftByDateAndBranch(today, user.branch_id);
       setShift(s);
       if (s) {
         setItems(await listCashOutsByShift(s.id));
       }
+      setHasLoaded(true);
     } catch (err) {
-      showToast(getErrorMessage(err), "error");
+      const msg = getErrorMessage(err);
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [user?.branch_id, today, showToast]);
 
   useEffect(() => {
-    loadData();
+    loadData(false);
   }, [loadData]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -88,24 +103,27 @@ export default function PosKasKeluarPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!shift || shift.is_locked) return;
+    if (!shift || shift.is_locked || deletingId) return;
+    setDeletingId(id);
     try {
       await deleteCashOut(id);
       setItems((prev) => prev.filter((item) => item.id !== id));
       showToast("Catatan dihapus.");
     } catch (err) {
       showToast(getErrorMessage(err), "error");
+    } finally {
+      setDeletingId(null);
     }
   }
 
   const totalOut = items.reduce((acc, i) => acc + Number(i.amount), 0);
 
-  if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-card">
-        <div className="w-7 h-7 border-2 border-brand-royal border-t-transparent rounded-full animate-spin mx-auto" />
-      </div>
-    );
+  if (loading && !hasLoaded) {
+    return <PosCardSkeleton count={3} />;
+  }
+
+  if (errorMsg && !hasLoaded) {
+    return <ErrorRetryCard message={errorMsg} onRetry={() => loadData(false)} />;
   }
 
   if (!shift) {
@@ -115,7 +133,7 @@ export default function PosKasKeluarPage() {
         <h2 className="text-base font-bold text-slate-900">Shift Belum Dibuka</h2>
         <Link
           href="/pos/shift"
-          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold"
+          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold transition active:scale-[0.98]"
         >
           Buka Shift Sekarang
         </Link>
@@ -125,14 +143,27 @@ export default function PosKasKeluarPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
+      <RefreshingBar active={refreshing} />
+
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-amber-800">Total Kas Keluar Hari Ini</p>
           <p className="text-[11px] text-amber-700">Diambil dari uang laci cabang</p>
         </div>
-        <p className="text-xl font-extrabold text-amber-900 tabular-nums">
-          {formatRupiah(totalOut)}
-        </p>
+        <div className="flex items-center gap-2 shrink-0">
+          <p className="text-xl font-extrabold text-amber-900 tabular-nums">
+            {formatRupiah(totalOut)}
+          </p>
+          <button
+            type="button"
+            onClick={() => loadData(true)}
+            disabled={refreshing}
+            aria-label="Segarkan kas keluar"
+            className="w-8 h-8 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 flex items-center justify-center transition active:scale-[0.98] disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+          </button>
+        </div>
       </div>
 
       {!shift.is_locked ? (
@@ -153,7 +184,7 @@ export default function PosKasKeluarPage() {
                     setCategory(cat);
                     if (cat === "Uang Makan" && !amountText) setAmountText("10.000");
                   }}
-                  className={`h-10 rounded-xl border text-xs font-bold transition ${
+                  className={`h-10 rounded-xl border text-xs font-bold transition active:scale-[0.98] ${
                     category === cat
                       ? "bg-brand-navy text-white border-brand-navy"
                       : "bg-slate-50 text-slate-700 border-slate-200"
@@ -165,37 +196,13 @@ export default function PosKasKeluarPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Nominal</label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">
-                Rp
-              </span>
-              <input
-                type="text"
-                inputMode="numeric"
-                placeholder="0"
-                value={amountText}
-                onChange={(e) => {
-                  const num = parseNumericInput(e.target.value);
-                  setAmountText(num ? num.toLocaleString("id-ID") : "");
-                }}
-                className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-300 bg-slate-50 text-base font-bold tabular-nums focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none"
-              />
-            </div>
-            <div className="flex gap-2 mt-2">
-              {[10000, 15000, 20000, 50000].map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setAmountText(v.toLocaleString("id-ID"))}
-                  className="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-semibold text-slate-700"
-                >
-                  {v / 1000}rb
-                </button>
-              ))}
-            </div>
-          </div>
+          <MoneyInput
+            id="cash-out-amount"
+            label="Nominal"
+            value={amountText}
+            onChange={setAmountText}
+            presets={[10000, 15000, 20000, 50000]}
+          />
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -228,10 +235,19 @@ export default function PosKasKeluarPage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full h-12 rounded-xl bg-brand-amber hover:bg-amber-700 text-white font-bold text-sm flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+            className="w-full h-12 rounded-xl bg-brand-amber hover:bg-amber-700 text-white font-bold text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-60"
           >
-            <Plus className="w-4 h-4" />
-            <span>{saving ? "Menyimpan..." : "Simpan Kas Keluar"}</span>
+            {saving ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{photoFile ? "Mengunggah nota..." : "Menyimpan..."}</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-4 h-4" />
+                <span>Simpan Kas Keluar</span>
+              </>
+            )}
           </button>
         </form>
       ) : (
@@ -276,11 +292,17 @@ export default function PosKasKeluarPage() {
                 </span>
                 {!shift.is_locked && (
                   <button
+                    type="button"
                     onClick={() => handleDelete(item.id)}
-                    className="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-100"
+                    disabled={deletingId === item.id}
+                    className="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-100 transition active:scale-[0.98] disabled:opacity-60"
                     aria-label="Hapus"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    {deletingId === item.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" />
+                    )}
                   </button>
                 )}
               </div>

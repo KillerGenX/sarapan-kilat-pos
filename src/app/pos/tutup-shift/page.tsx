@@ -2,9 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Lock, Camera, CheckCircle2, AlertCircle, Image as ImageIcon } from "lucide-react";
+import { Lock, Camera, CheckCircle2, AlertCircle, Image as ImageIcon, Loader2, RefreshCw } from "lucide-react";
 import { useAuth } from "@/lib/auth/session";
 import { useToast } from "@/components/ui/ToastProvider";
+import { MoneyInput } from "@/components/ui/MoneyInput";
+import { ErrorRetryCard, PosCardSkeleton, RefreshingBar } from "@/components/ui/Skeleton";
 import { closeShift, getShiftByDateAndBranch } from "@/lib/services/shifts";
 import { listEntriesByShift } from "@/lib/services/consignments";
 import { listCashOutsByShift } from "@/lib/services/expenses";
@@ -24,6 +26,8 @@ export default function PosTutupShiftPage() {
   const [cashPaidConsignors, setCashPaidConsignors] = useState(0);
   const [totalCashOuts, setTotalCashOuts] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const [qrisText, setQrisText] = useState("");
   const [transferText, setTransferText] = useState("");
@@ -34,12 +38,17 @@ export default function PosTutupShiftPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (isRefresh = false) => {
     if (!user?.branch_id) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setErrorMsg("");
     try {
       const s = await getShiftByDateAndBranch(today, user.branch_id);
       setShift(s);
@@ -72,15 +81,29 @@ export default function PosTutupShiftPage() {
         setNotes(s.notes ?? "");
       }
     } catch (err) {
-      showToast(getErrorMessage(err), "error");
+      const msg = getErrorMessage(err);
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [user?.branch_id, today, showToast]);
 
   useEffect(() => {
-    loadData();
+    loadData(false);
   }, [loadData]);
+
+  useEffect(() => {
+    if (!confirmOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !submitting) {
+        setConfirmOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmOpen, submitting]);
 
   const audit = useMemo(() => {
     const actualVal = actualCashText.trim() === "" ? null : parseNumericInput(actualCashText);
@@ -131,61 +154,12 @@ export default function PosTutupShiftPage() {
     }
   }
 
-  function MoneyInput({
-    label,
-    hint,
-    value,
-    onChange,
-    disabled,
-    highlight,
-  }: {
-    label: string;
-    hint?: string;
-    value: string;
-    onChange: (val: string) => void;
-    disabled?: boolean;
-    highlight?: boolean;
-  }) {
-    return (
-      <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">{label}</label>
-        <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">
-            Rp
-          </span>
-          <input
-            type="text"
-            inputMode="numeric"
-            placeholder="0"
-            disabled={disabled}
-            value={value}
-            onChange={(e) => {
-              const raw = e.target.value;
-              if (raw.trim() === "") {
-                onChange("");
-              } else {
-                const n = parseNumericInput(raw);
-                onChange(n.toLocaleString("id-ID"));
-              }
-            }}
-            className={`w-full h-12 pl-10 pr-4 rounded-xl border text-base font-bold tabular-nums outline-none disabled:bg-slate-100 disabled:text-slate-600 ${
-              highlight
-                ? "border-brand-royal bg-blue-50/40 text-brand-navy focus:ring-2 focus:ring-brand-royal/20"
-                : "border-slate-300 bg-slate-50 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20"
-            }`}
-          />
-        </div>
-        {hint && <p className="text-[11px] text-slate-500 mt-1">{hint}</p>}
-      </div>
-    );
+  if (loading && !shift) {
+    return <PosCardSkeleton count={3} />;
   }
 
-  if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-card">
-        <div className="w-7 h-7 border-2 border-brand-royal border-t-transparent rounded-full animate-spin mx-auto" />
-      </div>
-    );
+  if (errorMsg && !shift) {
+    return <ErrorRetryCard message={errorMsg} onRetry={() => loadData(false)} />;
   }
 
   if (!shift) {
@@ -195,7 +169,7 @@ export default function PosTutupShiftPage() {
         <h2 className="text-base font-bold text-slate-900">Shift Belum Dibuka</h2>
         <Link
           href="/pos/shift"
-          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold"
+          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold transition active:scale-[0.98]"
         >
           Buka Shift Sekarang
         </Link>
@@ -205,6 +179,8 @@ export default function PosTutupShiftPage() {
 
   return (
     <div className="space-y-4">
+      <RefreshingBar active={refreshing} />
+
       {shift.is_locked && (
         <div className="rounded-xl bg-slate-900 text-white px-4 py-3 text-xs flex items-center gap-2">
           <Lock className="w-4 h-4 shrink-0" />
@@ -214,7 +190,19 @@ export default function PosTutupShiftPage() {
 
       {/* Auto Summary */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-card space-y-3">
-        <h2 className="text-base font-bold text-slate-900">Ringkasan Otomatis</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900">Ringkasan Otomatis</h2>
+          <button
+            type="button"
+            onClick={() => loadData(true)}
+            disabled={refreshing}
+            aria-label="Segarkan ringkasan shift"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold transition active:scale-[0.98] disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-600">Kas Awal</span>
@@ -347,6 +335,7 @@ export default function PosTutupShiftPage() {
 
       {!shift.is_locked && (
         <button
+          type="button"
           onClick={() => {
             if (actualCashText.trim() === "") {
               showToast("Isi Kas Aktual terlebih dahulu.", "error");
@@ -354,7 +343,7 @@ export default function PosTutupShiftPage() {
             }
             setConfirmOpen(true);
           }}
-          className="w-full h-13 py-3.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-sm flex items-center justify-center gap-2 transition"
+          className="w-full min-h-[52px] py-3.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]"
         >
           <Lock className="w-4 h-4" />
           <span>Tutup &amp; Kunci Shift</span>
@@ -363,8 +352,16 @@ export default function PosTutupShiftPage() {
 
       {/* Confirmation Modal */}
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          onClick={() => {
+            if (!submitting) setConfirmOpen(false);
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-blue-50 text-brand-royal flex items-center justify-center">
                 <CheckCircle2 className="w-5 h-5" />
@@ -400,19 +397,31 @@ export default function PosTutupShiftPage() {
                 </span>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="flex gap-2.5">
               <button
-                onClick={() => setConfirmOpen(false)}
-                className="h-11 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700"
+                type="button"
+                disabled={submitting}
+                onClick={() => !submitting && setConfirmOpen(false)}
+                className="h-11 px-5 shrink-0 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 transition active:scale-[0.98] disabled:opacity-50"
               >
                 Batal
               </button>
               <button
+                type="button"
                 onClick={handleConfirmClose}
                 disabled={submitting}
-                className="h-11 rounded-xl bg-brand-navy text-white text-sm font-bold disabled:opacity-60"
+                className="h-11 px-3 flex-1 min-w-0 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
               >
-                {submitting ? "Menyimpan..." : "Ya, Tutup"}
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    <span className="truncate text-xs sm:text-sm">
+                      {photoFile ? "Mengunggah foto & menutup..." : "Menyimpan & mengunci..."}
+                    </span>
+                  </>
+                ) : (
+                  <span>Ya, Tutup</span>
+                )}
               </button>
             </div>
           </div>

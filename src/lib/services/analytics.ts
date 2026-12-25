@@ -189,9 +189,10 @@ export async function getDashboardData(filters: {
       sellThroughRate: d.qIn > 0 ? d.qSold / d.qIn : 0,
     }));
 
-  const topConsignors = Array.from(conMap.values())
-    .sort((a, b) => b.margin - a.margin || b.revenue - a.revenue)
-    .slice(0, 10);
+  const allConsignors = Array.from(conMap.values()).sort(
+    (a, b) => b.margin - a.margin || b.revenue - a.revenue
+  );
+  const topConsignors = allConsignors.slice(0, 10);
 
   const tierMix = Array.from(tierMap.entries()).map(([name, value], i) => ({
     name,
@@ -232,6 +233,8 @@ export async function getDashboardData(filters: {
     paymentMix,
     todayShifts,
     branches,
+    shifts,
+    allConsignors,
   };
 }
 

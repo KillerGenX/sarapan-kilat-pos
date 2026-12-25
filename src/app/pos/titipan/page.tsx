@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -11,9 +11,12 @@ import {
   Clock,
   Send,
   X,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth/session";
 import { useToast } from "@/components/ui/ToastProvider";
+import { ErrorRetryCard, PosCardSkeleton, RefreshingBar } from "@/components/ui/Skeleton";
 import { getShiftByDateAndBranch } from "@/lib/services/shifts";
 import { listConsignors } from "@/lib/services/consignors";
 import { listPriceTiers } from "@/lib/services/pricing";
@@ -49,6 +52,10 @@ export default function PosTitipanPage() {
   const [tiers, setTiers] = useState<PriceTier[]>([]);
   const [entries, setEntries] = useState<ConsignmentEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const initializedTabRef = useRef(false);
 
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<FilterTab>("all");
@@ -57,12 +64,17 @@ export default function PosTitipanPage() {
   const [payMethod, setPayMethod] = useState<EntryPaymentMethod>("transfer");
   const [saving, setSaving] = useState(false);
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (isRefresh = false) => {
     if (!user?.branch_id) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setErrorMsg("");
     try {
       const [s, cons, trs] = await Promise.all([
         getShiftByDateAndBranch(today, user.branch_id),
@@ -75,20 +87,36 @@ export default function PosTitipanPage() {
       if (s) {
         const list = await listEntriesByShift(s.id);
         setEntries(list);
-        if (list.length > 0) {
+        if (!initializedTabRef.current && list.length > 0) {
           setTab("today");
         }
       }
+      initializedTabRef.current = true;
+      setHasLoaded(true);
     } catch (err) {
-      showToast(getErrorMessage(err), "error");
+      const msg = getErrorMessage(err);
+      setErrorMsg(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [user?.branch_id, today, showToast]);
 
   useEffect(() => {
-    loadAll();
+    loadAll(false);
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!selected) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !saving) {
+        setSelected(null);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selected, saving]);
 
   // Index entries by consignor_id -> tier_id
   const entryMap = useMemo(() => {
@@ -211,13 +239,12 @@ export default function PosTitipanPage() {
     return { totalPayout, totalSold, hasError };
   }, [selected, tiers, draft, entryMap]);
 
-  if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-card">
-        <div className="w-7 h-7 border-2 border-brand-royal border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-slate-500 mt-3">Memuat daftar penitip...</p>
-      </div>
-    );
+  if (loading && !hasLoaded) {
+    return <PosCardSkeleton count={4} />;
+  }
+
+  if (errorMsg && !hasLoaded) {
+    return <ErrorRetryCard message={errorMsg} onRetry={() => loadAll(false)} />;
   }
 
   if (!shift) {
@@ -230,7 +257,7 @@ export default function PosTitipanPage() {
         </p>
         <Link
           href="/pos/shift"
-          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold"
+          className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand-royal text-white text-sm font-semibold transition active:scale-[0.98]"
         >
           Buka Shift Sekarang
         </Link>
@@ -240,6 +267,8 @@ export default function PosTitipanPage() {
 
   return (
     <div className="space-y-3">
+      <RefreshingBar active={refreshing} />
+
       {shift.is_locked && (
         <div className="rounded-xl bg-slate-900 text-white px-4 py-3 text-xs flex items-center gap-2">
           <Lock className="w-4 h-4 shrink-0" />
@@ -249,21 +278,43 @@ export default function PosTitipanPage() {
 
       {/* Search + Tabs */}
       <div className="sticky top-[60px] z-20 bg-brand-canvas pb-2 space-y-2.5">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama penitip..."
-            className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-300 bg-white text-sm focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none shadow-card"
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama penitip..."
+              className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-300 bg-white text-sm focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none shadow-card"
+            />
+            {search.trim() !== "" && (
+              <button
+                type="button"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition active:scale-90"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => loadAll(true)}
+            disabled={refreshing}
+            aria-label="Segarkan daftar titipan"
+            className="w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shadow-card shrink-0 transition active:scale-[0.98] disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+          </button>
         </div>
 
         <div className="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-xl">
           <button
+            type="button"
             onClick={() => setTab("today")}
-            className={`h-9 rounded-lg text-xs font-bold transition ${
+            className={`h-9 rounded-lg text-xs font-bold transition active:scale-[0.98] ${
               tab === "today" ? "bg-white text-brand-navy shadow-sm" : "text-slate-600"
             }`}
           >
@@ -271,8 +322,9 @@ export default function PosTitipanPage() {
             {new Set(entries.filter((e) => e.qty_in > 0).map((e) => e.consignor_id)).size})
           </button>
           <button
+            type="button"
             onClick={() => setTab("all")}
-            className={`h-9 rounded-lg text-xs font-bold transition ${
+            className={`h-9 rounded-lg text-xs font-bold transition active:scale-[0.98] ${
               tab === "all" ? "bg-white text-brand-navy shadow-sm" : "text-slate-600"
             }`}
           >
@@ -305,9 +357,10 @@ export default function PosTitipanPage() {
             return (
               <button
                 key={c.id}
+                type="button"
                 onClick={() => !shift.is_locked && openEditor(c)}
                 disabled={shift.is_locked}
-                className="w-full text-left bg-white rounded-2xl border border-slate-200 p-4 shadow-card hover:border-brand-royal transition active:scale-[0.99] disabled:opacity-80"
+                className="w-full text-left bg-white rounded-2xl border border-slate-200 p-4 shadow-card hover:border-brand-royal transition active:scale-[0.98] disabled:opacity-80"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -363,16 +416,27 @@ export default function PosTitipanPage() {
 
       {/* Bottom Sheet Editor Modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => {
+            if (!saving) setSelected(null);
+          }}
+        >
+          <div
+            className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between rounded-t-3xl sm:rounded-t-2xl">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">{selected.name}</h3>
                 <p className="text-xs text-slate-500">Isi jumlah Masuk (pagi) &amp; Sisa (siang)</p>
               </div>
               <button
-                onClick={() => setSelected(null)}
-                className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"
+                type="button"
+                disabled={saving}
+                onClick={() => !saving && setSelected(null)}
+                aria-label="Tutup modal"
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition active:scale-[0.98] disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -486,7 +550,7 @@ export default function PosTitipanPage() {
                         key={opt.key}
                         type="button"
                         onClick={() => setPayMethod(opt.key)}
-                        className={`h-14 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition ${
+                        className={`h-14 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition active:scale-[0.98] ${
                           active
                             ? opt.key === "cash_pos"
                               ? "bg-emerald-600 text-white border-emerald-600"
@@ -520,12 +584,22 @@ export default function PosTitipanPage() {
               </div>
 
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={saving || editorPayout.hasError}
-                className="w-full h-12 rounded-xl bg-brand-emerald hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition disabled:opacity-50"
+                className="w-full h-12 rounded-xl bg-brand-emerald hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-50"
               >
-                <Check className="w-5 h-5" />
-                <span>{saving ? "Menyimpan..." : "Simpan Titipan"}</span>
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Menyimpan...</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-5 h-5" />
+                    <span>Simpan Titipan</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

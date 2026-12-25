@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,9 +10,10 @@ import {
   Wallet,
   Database,
   LogOut,
-  Zap,
+  Loader2,
 } from "lucide-react";
 import { RequireAuth, useAuth } from "@/lib/auth/session";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
 
 const ADMIN_NAV = [
@@ -27,8 +28,11 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
     logout();
     router.replace("/login");
   }
@@ -38,14 +42,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-brand-navy text-white z-30">
         <div className="h-1 bg-brand-red" />
-        <div className="px-5 py-5 flex items-center gap-3 border-b border-white/10">
-          <div className="w-10 h-10 rounded-xl bg-brand-royal flex items-center justify-center shrink-0">
-            <Zap className="w-5 h-5 text-white fill-white" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-extrabold leading-tight truncate">Sarapan Kilat</p>
-            <p className="text-[11px] text-slate-300 leading-tight truncate">Owner &amp; BI Panel</p>
-          </div>
+        <div className="px-5 py-5 border-b border-white/10">
+          <BrandLogo variant="compact" title="Sarapan Kilat" subtitle="Panel Owner & BI" />
         </div>
 
         <nav className="flex-1 px-3 py-4 space-y-1">
@@ -57,7 +55,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition",
+                  "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition active:scale-[0.98]",
                   active
                     ? "bg-brand-royal text-white shadow-sm"
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
@@ -77,10 +75,15 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
           <button
             onClick={handleLogout}
-            className="w-full h-10 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-2 transition"
+            disabled={loggingOut}
+            className="w-full h-10 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar</span>
+            {loggingOut ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <LogOut className="w-3.5 h-3.5" />
+            )}
+            <span>{loggingOut ? "Keluar..." : "Keluar"}</span>
           </button>
         </div>
       </aside>
@@ -89,23 +92,23 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       <header className="lg:hidden sticky top-0 z-30 bg-brand-navy text-white shadow-sm">
         <div className="h-1 bg-brand-red" />
         <div className="px-4 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-brand-royal flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4 text-white fill-white" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold leading-tight truncate">Sarapan Kilat BI</p>
-              <p className="text-[11px] text-slate-300 leading-tight truncate">
-                {user?.full_name}
-              </p>
-            </div>
-          </div>
+          <BrandLogo
+            variant="compact"
+            size="sm"
+            title="Sarapan Kilat"
+            subtitle="Panel Owner & BI"
+          />
           <button
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold"
+            disabled={loggingOut}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold shrink-0 transition active:scale-[0.98] disabled:opacity-60"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar</span>
+            {loggingOut ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <LogOut className="w-3.5 h-3.5" />
+            )}
+            <span>{loggingOut ? "Keluar..." : "Keluar"}</span>
           </button>
         </div>
       </header>
@@ -128,7 +131,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition",
+                  "flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition active:scale-[0.98]",
                   active ? "text-brand-royal" : "text-slate-500"
                 )}
               >

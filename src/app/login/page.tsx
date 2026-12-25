@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Zap, Lock, User, AlertTriangle, ArrowRight, Database } from "lucide-react";
+import { Lock, User, AlertTriangle, ArrowRight, Database, Eye, EyeOff, Loader2 } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { authenticateUser } from "@/lib/services/users";
 import { useAuth } from "@/lib/auth/session";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -16,6 +17,7 @@ export default function LoginPage() {
 
   const [username, setUsername] = useState("");
   const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [needsSqlSetup, setNeedsSqlSetup] = useState(false);
@@ -64,17 +66,11 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-6">
           {/* Brand Header */}
           <div className="text-center space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mx-auto">
-              <Zap className="w-8 h-8 text-white fill-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-white">
-                Sarapan Kilat Pekanbaru
-              </h1>
-              <p className="text-sm text-slate-300 mt-1">
-                Sistem POS Konsinyasi &amp; Pantauan 4 Cabang
-              </p>
-            </div>
+            <BrandLogo variant="full" />
+            <h1 className="sr-only">Sarapan Kilat Pekanbaru</h1>
+            <p className="text-sm text-slate-300 font-medium">
+              Kasir &amp; Pembukuan Harian
+            </p>
           </div>
 
           {/* Login Card */}
@@ -155,14 +151,22 @@ export default function LoginPage() {
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="pin"
-                    type="password"
+                    type={showPin ? "text" : "password"}
                     inputMode="numeric"
                     autoComplete="current-password"
                     placeholder="Masukkan PIN"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
-                    className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
+                    className="w-full h-12 pl-10 pr-12 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((prev) => !prev)}
+                    aria-label={showPin ? "Sembunyikan PIN" : "Lihat PIN"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition active:scale-95"
+                  >
+                    {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
             </div>
@@ -170,10 +174,13 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-12 rounded-xl bg-brand-royal hover:bg-brand-royal-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-60"
+              className="w-full h-12 rounded-xl bg-brand-royal hover:bg-brand-royal-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
             >
               {loading ? (
-                <span>Memeriksa akun...</span>
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Memeriksa akun...</span>
+                </>
               ) : (
                 <>
                   <span>Masuk</span>
@@ -190,7 +197,7 @@ export default function LoginPage() {
       </div>
 
       <footer className="py-4 text-center text-[11px] text-slate-400 border-t border-white/10">
-        Sarapan Kilat Pekanbaru • v1.0 Production Ready
+        Sarapan Kilat Pekanbaru
       </footer>
     </div>
   );

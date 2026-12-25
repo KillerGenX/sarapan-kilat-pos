@@ -16,6 +16,8 @@ const config: Config = {
           "royal-hover": "#1E40AF",
           sky: "#0EA5E9",
           red: "#DC2626",
+          yellow: "#FACC15",
+          "yellow-dark": "#EAB308",
           emerald: "#059669",
           amber: "#D97706",
           canvas: "#F4F6FA",

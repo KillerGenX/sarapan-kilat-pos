@@ -268,4 +268,6 @@ export interface DashboardData {
   paymentMix: MixPoint[];
   todayShifts: Shift[];
   branches: Branch[];
+  shifts?: Shift[];
+  allConsignors?: TopConsignorPoint[];
 }
