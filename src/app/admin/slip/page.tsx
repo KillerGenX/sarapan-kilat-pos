@@ -118,7 +118,7 @@ export default function AdminSlipPage() {
         category: "export",
         metadata: { report: "slip_penitip", period: periodLabel, count: filtered.length },
       });
-      showToast("Rekap Excel penitip berhasil diunduh.");
+      showToast("Rekap Excel member berhasil diunduh.");
     } catch (err) {
       showToast(getErrorMessage(err), "error");
     } finally {
@@ -130,9 +130,9 @@ export default function AdminSlipPage() {
     <div className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl lg:text-2xl font-extrabold text-brand-navy">Rekap &amp; Slip Penitip</h1>
+          <h1 className="text-xl lg:text-2xl font-extrabold text-brand-navy">Rekap &amp; Slip Member</h1>
           <p className="text-sm text-slate-500">
-            Kirim rincian setoran 1-klik ke WhatsApp penitip atau unduh Excel.
+            Kirim rincian setoran 1-klik ke WhatsApp member atau unduh Excel.
           </p>
         </div>
 
@@ -186,12 +186,12 @@ export default function AdminSlipPage() {
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-500 mb-1">Cari Penitip</label>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1">Cari Member</label>
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Nama penitip..."
+              placeholder="Nama member..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-10 pl-9 pr-9 rounded-xl border border-slate-300 text-xs"
@@ -213,11 +213,11 @@ export default function AdminSlipPage() {
       {/* Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-card">
-          <p className="text-[11px] text-slate-500 font-semibold">Penitip Aktif</p>
+          <p className="text-[11px] text-slate-500 font-semibold">Member Aktif</p>
           <p className="text-lg font-extrabold text-brand-navy tabular-nums">{filtered.length}</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-card">
-          <p className="text-[11px] text-slate-500 font-semibold">Total Hak Penitip</p>
+          <p className="text-[11px] text-slate-500 font-semibold">Total Bayar Member</p>
           <p className="text-lg font-extrabold text-brand-royal tabular-nums">
             {formatRupiah(totals.payout)}
           </p>
@@ -249,11 +249,11 @@ export default function AdminSlipPage() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                    <th className="text-left font-bold px-4 py-3">Penitip</th>
+                    <th className="text-left font-bold px-4 py-3">Member</th>
                     <th className="text-right font-bold px-3 py-3">Masuk</th>
                     <th className="text-right font-bold px-3 py-3">Sisa</th>
                     <th className="text-right font-bold px-3 py-3">Laku</th>
-                    <th className="text-right font-bold px-3 py-3">Hak Penitip</th>
+                    <th className="text-right font-bold px-3 py-3">Bayar Member</th>
                     <th className="text-right font-bold px-3 py-3">Margin Toko</th>
                     <th className="text-right font-bold px-4 py-3">Kirim Slip</th>
                   </tr>
@@ -391,7 +391,7 @@ export default function AdminSlipPage() {
 
             <div className="rounded-xl bg-brand-navy text-white p-4 space-y-1 text-xs">
               <div className="flex justify-between text-base font-extrabold">
-                <span>Total Hak Penitip</span>
+                <span>Total Bayar Member</span>
                 <span className="tabular-nums">{formatRupiah(detail.payoutTotal)}</span>
               </div>
               <div className="flex justify-between text-slate-300">

@@ -223,7 +223,7 @@ export default function PosTutupShiftPage() {
             <span className="font-semibold tabular-nums">{formatRupiah(audit.cashSales)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-600">Bayar Penitip (Tunai)</span>
+            <span className="text-slate-600">Bayar Member (Tunai)</span>
             <span className="font-semibold text-red-700 tabular-nums">
               - {formatRupiah(cashPaidConsignors)}
             </span>

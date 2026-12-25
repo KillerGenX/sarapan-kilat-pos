@@ -81,7 +81,7 @@ const EVENT_META: Record<string, { label: string; className: string }> = {
     className: "bg-sky-50 text-sky-700 border-sky-200",
   },
   portal_lookup: {
-    label: "Cek Portal Penitip",
+    label: "Cek Portal Member",
     className: "bg-sky-50 text-sky-700 border border-sky-200",
   },
   portal_lookup_failed: {
@@ -436,7 +436,7 @@ export default function AdminAktivitasPage() {
                     <p className="text-xs font-bold text-brand-navy">Fitur Terpakai</p>
                     {portalLookupCount > 0 && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 tabular-nums">
-                        Cek Portal Penitip: {formatNumber(portalLookupCount)}
+                        Cek Portal Member: {formatNumber(portalLookupCount)}
                       </span>
                     )}
                   </div>

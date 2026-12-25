@@ -291,7 +291,7 @@ export default function PosTitipanPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama penitip..."
+              placeholder="Cari nama member..."
               className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-300 bg-white text-sm focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none shadow-card"
             />
             {search.trim() !== "" && (
@@ -334,7 +334,7 @@ export default function PosTitipanPage() {
               tab === "all" ? "bg-white text-brand-navy shadow-sm" : "text-slate-600"
             }`}
           >
-            Semua Penitip ({consignors.length})
+            Semua Member ({consignors.length})
           </button>
         </div>
       </div>
@@ -343,8 +343,8 @@ export default function PosTitipanPage() {
       {filteredConsignors.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500 shadow-card">
           {tab === "today"
-            ? "Belum ada titipan hari ini. Buka tab 'Semua Penitip' untuk menambah."
-            : "Nama penitip tidak ditemukan."}
+            ? "Belum ada titipan hari ini. Buka tab 'Semua Member' untuk menambah."
+            : "Nama member tidak ditemukan."}
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -542,7 +542,7 @@ export default function PosTitipanPage() {
 
               {/* Payment Method */}
               <div>
-                <p className="text-xs font-bold text-slate-700 mb-2">Cara Bayar ke Penitip</p>
+                <p className="text-xs font-bold text-slate-700 mb-2">Cara Bayar ke Member</p>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     { key: "transfer" as const, label: "Transfer", icon: Send },
@@ -574,13 +574,13 @@ export default function PosTitipanPage() {
                 </div>
               </div>
 
-              {/* Total Bayar ke Penitip (NO owner margin shown!) */}
+              {/* Total Bayar ke Member (NO owner margin shown!) */}
               <div className="rounded-2xl bg-brand-navy text-white p-4 flex items-center justify-between">
                 <div>
                   <p className="text-[11px] text-slate-300 font-medium">
                     {payMethod === "cash_pos"
-                      ? "Bayar Tunai ke Penitip"
-                      : "Total Hak Penitip"}
+                      ? "Bayar Tunai ke Member"
+                      : "Total Bayar Member"}
                   </p>
                   <p className="text-xs text-slate-300 mt-0.5">{editorPayout.totalSold} pcs laku</p>
                 </div>

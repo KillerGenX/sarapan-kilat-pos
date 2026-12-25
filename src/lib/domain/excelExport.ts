@@ -432,7 +432,7 @@ export async function buildDashboardWorkbook(
     },
     {
       row: rowPayout,
-      label: "2. Total Hak Penitip",
+      label: "2. Total Bayar Member",
       value: kpi.consignorPayout,
       numFmt: NUM_FMT.rupiah,
       note: {
@@ -527,7 +527,7 @@ export async function buildDashboardWorkbook(
     },
     {
       row: rowPending,
-      label: "8. Pending Bayar Penitip",
+      label: "8. Pending Bayar Member",
       value: kpi.pendingPayout,
       numFmt: NUM_FMT.rupiah,
       note: kpi.pendingPayout > 0 ? "Perlu segera diselesaikan" : "Lunas — tidak ada tunggakan",
@@ -1297,7 +1297,7 @@ export async function buildDashboardWorkbook(
   // ---------------------------------------------------------------------------
   // Sheet 5: Peringkat_Penitip
   // ---------------------------------------------------------------------------
-  const wsCon = wb.addWorksheet("Peringkat_Penitip");
+  const wsCon = wb.addWorksheet("Peringkat_Member");
   wsCon.properties.tabColor = { argb: "FF059669" };
   applySheetPrintSetup(wsCon);
 
@@ -1305,7 +1305,7 @@ export async function buildDashboardWorkbook(
   const conStartHdr = applyHeaderBanner(
     wsCon,
     conCols,
-    "SARAPAN KILAT PEKANBARU — PERINGKAT PENITIP",
+    "SARAPAN KILAT PEKANBARU — PERINGKAT MEMBER",
     periodLabel,
     branchLabel,
     printedAt
@@ -1313,7 +1313,7 @@ export async function buildDashboardWorkbook(
   applyTableHeaderRow(
     wsCon,
     conStartHdr,
-    ["Peringkat", "Nama Penitip", "Terjual (pcs)", "Omzet", "Margin Toko", "% Margin"],
+    ["Peringkat", "Nama Member", "Terjual (pcs)", "Omzet", "Margin Toko", "% Margin"],
     ["center", "left", "right", "right", "right", "right"]
   );
   wsCon.views = [{ state: "frozen", ySplit: conStartHdr }];
@@ -1362,7 +1362,7 @@ export async function buildDashboardWorkbook(
 
     const totSpecs: Array<{ v: ExcelJS.CellValue; fmt?: string; align: ExcelJS.Alignment["horizontal"] }> = [
       { v: "", align: "center" },
-      { v: `TOTAL (${conList.length} Penitip)`, align: "left" },
+      { v: `TOTAL (${conList.length} Member)`, align: "left" },
       { v: { formula: `SUM(C${conDataStart}:C${conEnd})`, result: sumQty }, fmt: NUM_FMT.qty, align: "right" },
       { v: { formula: `SUM(D${conDataStart}:D${conEnd})`, result: sumRev }, fmt: NUM_FMT.rupiah, align: "right" },
       { v: { formula: `SUM(E${conDataStart}:E${conEnd})`, result: sumMarg }, fmt: NUM_FMT.rupiah, align: "right" },
@@ -1417,12 +1417,12 @@ export async function buildConsignorRecapWorkbook(
 
   wb.creator = "Sarapan Kilat POS";
   wb.created = new Date();
-  wb.title = `Rekap Slip Penitip - ${periodLabel}`;
+  wb.title = `Rekap Slip Member - ${periodLabel}`;
 
   // ---------------------------------------------------------------------------
-  // Sheet 1: Rekap_Penitip (15 columns + compact KPI strip)
+  // Sheet 1: Rekap_Member (15 columns + compact KPI strip)
   // ---------------------------------------------------------------------------
-  const wsRecap = wb.addWorksheet("Rekap_Penitip");
+  const wsRecap = wb.addWorksheet("Rekap_Member");
   wsRecap.properties.tabColor = { argb: COLORS.navy };
   applySheetPrintSetup(wsRecap);
 
@@ -1430,7 +1430,7 @@ export async function buildConsignorRecapWorkbook(
   let curRow = applyHeaderBanner(
     wsRecap,
     recCols,
-    "SARAPAN KILAT PEKANBARU — REKAP SLIP PENITIP",
+    "SARAPAN KILAT PEKANBARU — REKAP SLIP MEMBER",
     periodLabel,
     branchLabel,
     printedAt
@@ -1447,11 +1447,11 @@ export async function buildConsignorRecapWorkbook(
   const totalPending = slips.reduce((a, s) => a + s.payoutPending, 0);
 
   const stripDefs = [
-    { startCol: 1, endCol: 2, label: "Total Penitip", val: totalPenitip, fmt: NUM_FMT.qty },
+    { startCol: 1, endCol: 2, label: "Member Aktif", val: totalPenitip, fmt: NUM_FMT.qty },
     { startCol: 3, endCol: 4, label: "Total Terjual (pcs)", val: totalSold, fmt: NUM_FMT.qty },
     { startCol: 5, endCol: 6, label: "Total Omzet", val: totalRev, fmt: NUM_FMT.rupiah },
     { startCol: 7, endCol: 9, label: "Total Margin Toko", val: totalMargin, fmt: NUM_FMT.rupiah },
-    { startCol: 10, endCol: 12, label: "Total Hak Penitip", val: totalPayout, fmt: NUM_FMT.rupiah },
+    { startCol: 10, endCol: 12, label: "Total Bayar Member", val: totalPayout, fmt: NUM_FMT.rupiah },
     { startCol: 13, endCol: 15, label: "Total Pending", val: totalPending, fmt: NUM_FMT.rupiah, isPending: true },
   ];
 
@@ -1494,7 +1494,7 @@ export async function buildConsignorRecapWorkbook(
     recHdrRow,
     [
       "No",
-      "Nama Penitip",
+      "Nama Member",
       "Skema Harga",
       "No. WA",
       "Rekening",
@@ -1504,7 +1504,7 @@ export async function buildConsignorRecapWorkbook(
       "% Laku",
       "Omzet",
       "Margin Toko",
-      "Total Hak Penitip",
+      "Total Bayar Member",
       "Bayar Tunai",
       "Transfer",
       "Pending",
@@ -1595,7 +1595,7 @@ export async function buildConsignorRecapWorkbook(
       cell.alignment = { vertical: "middle", horizontal: c <= 5 ? "left" : "right" };
     }
     wsRecap.mergeCells(`A${recTot}:E${recTot}`);
-    totRow.getCell(1).value = `TOTAL (${slips.length} Penitip)`;
+    totRow.getCell(1).value = `TOTAL (${slips.length} Member)`;
     totRow.getCell(6).value = { formula: `SUM(F${recDataStart}:F${recEnd})`, result: sumIn };
     totRow.getCell(7).value = { formula: `SUM(G${recDataStart}:G${recEnd})`, result: sumRet };
     totRow.getCell(8).value = { formula: `SUM(H${recDataStart}:H${recEnd})`, result: totalSold };
@@ -1639,7 +1639,7 @@ export async function buildConsignorRecapWorkbook(
   const detHdrRow = applyHeaderBanner(
     wsDet,
     detCols,
-    "SARAPAN KILAT PEKANBARU — RINCIAN PENITIP PER CABANG",
+    "SARAPAN KILAT PEKANBARU — RINCIAN MEMBER PER CABANG",
     periodLabel,
     branchLabel,
     printedAt
@@ -1648,14 +1648,14 @@ export async function buildConsignorRecapWorkbook(
     wsDet,
     detHdrRow,
     [
-      "Penitip",
+      "Member",
       "Cabang",
       "Tier",
       "Masuk (pcs)",
       "Sisa (pcs)",
       "Terjual (pcs)",
       "Harga Modal",
-      "Hak Penitip",
+      "Bayar Member",
       "Omzet",
       "Margin Toko",
     ],
@@ -1783,5 +1783,5 @@ export async function exportConsignorRecapExcel(
 ): Promise<void> {
   const wb = await buildConsignorRecapWorkbook(slips, periodLabel, branchLabel);
   const safePeriod = safeFileSegment(periodLabel);
-  await downloadWorkbook(wb, `Sarapan_Kilat_Slip_Penitip_${safePeriod}.xlsx`);
+  await downloadWorkbook(wb, `Sarapan_Kilat_Slip_Member_${safePeriod}.xlsx`);
 }

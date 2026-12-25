@@ -16,7 +16,7 @@ export function buildConsignorSlipText(
 ): string {
   const lines: string[] = [
     "*SLIP SETORAN — SARAPAN KILAT PEKANBARU*",
-    `Penitip : *${slip.consignorName}*`,
+    `Member : *${slip.consignorName}*`,
     `Periode : ${periodLabel}`,
     "--------------------------------",
   ];
@@ -33,7 +33,7 @@ export function buildConsignorSlipText(
   }
 
   lines.push("--------------------------------");
-  lines.push(`*TOTAL HAK PENITIP: ${formatRupiah(slip.payoutTotal)}*`);
+  lines.push(`*TOTAL BAYAR MEMBER: ${formatRupiah(slip.payoutTotal)}*`);
   if (slip.payoutCashPos > 0) {
     lines.push(`• Sudah Dibayar Tunai : ${formatRupiah(slip.payoutCashPos)}`);
   }
@@ -79,7 +79,7 @@ export function buildPortalInviteText(
   return [
     `Halo *${consignorName}* 👋`,
     "",
-    "Sekarang Anda bisa cek perkembangan titipan harian langsung dari HP lewat *Portal Cek Penitip Sarapan Kilat*:",
+    "Sekarang Anda bisa cek perkembangan titipan harian langsung dari HP lewat *Portal Cek Member Sarapan Kilat*:",
     `🔗 ${linkWithCode}`,
     "",
     `• No. WA Terdaftar : *${phone || "-"}*`,

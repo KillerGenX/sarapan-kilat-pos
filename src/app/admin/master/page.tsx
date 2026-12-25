@@ -337,7 +337,7 @@ export default function AdminMasterPage() {
           broadcast_opt_in: conForm.broadcast_opt_in,
           is_active: conForm.is_active,
         });
-        showToast("Data penitip diperbarui.");
+        showToast("Data member diperbarui.");
       } else {
         await createConsignor({
           name: conForm.name,
@@ -350,7 +350,7 @@ export default function AdminMasterPage() {
           access_code: formattedAccessCode,
           broadcast_opt_in: conForm.broadcast_opt_in,
         });
-        showToast("Penitip baru ditambahkan.");
+        showToast("Member baru ditambahkan.");
       }
       setConModal({ open: false, editing: null });
       loadAll();
@@ -385,7 +385,7 @@ export default function AdminMasterPage() {
       return;
     }
     if (!c.phone.trim()) {
-      showToast("Isi No. WA penitip terlebih dahulu di tombol Edit.", "error");
+      showToast("Isi No. WA member terlebih dahulu di tombol Edit.", "error");
       return;
     }
     const url = buildWhatsAppUrl(
@@ -495,7 +495,7 @@ export default function AdminMasterPage() {
         <div>
           <h1 className="text-xl lg:text-2xl font-extrabold text-brand-navy">Master Data</h1>
           <p className="text-sm text-slate-500">
-            Tambah dan edit Cabang, Harga Jual, Harga Modal, Margin / Selisih, Penitip, serta Akun Penjaga.
+            Tambah dan edit Cabang, Harga Jual, Harga Modal, Margin / Selisih, Member, serta Akun Penjaga.
           </p>
         </div>
         <button
@@ -513,7 +513,7 @@ export default function AdminMasterPage() {
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {[
           { key: "pricing" as const, label: "Skema Harga & Tier" },
-          { key: "consignors" as const, label: `Penitip (${consignors.length})` },
+          { key: "consignors" as const, label: `Member (${consignors.length})` },
           { key: "branches" as const, label: `Cabang (${branches.length})` },
           { key: "users" as const, label: `Akun (${users.length})` },
         ].map((t) => (
@@ -594,7 +594,7 @@ export default function AdminMasterPage() {
                   <div>
                     <h2 className="text-sm font-bold text-brand-navy">Skema Margin / Bagi Hasil</h2>
                     <p className="text-[11px] text-slate-500">
-                      Harga Modal (Hak Penitip) = Harga Jual − Margin / Selisih Toko.
+                      Harga Modal (Bayar Member) = Harga Jual − Margin / Selisih Toko.
                     </p>
                   </div>
                   <button
@@ -655,7 +655,7 @@ export default function AdminMasterPage() {
                     <button
                       type="button"
                       onClick={() => setConSearch("")}
-                      aria-label="Hapus pencarian penitip"
+                      aria-label="Hapus pencarian member"
                       className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition active:scale-[0.98]"
                     >
                       <X className="w-3 h-3" />
@@ -666,14 +666,14 @@ export default function AdminMasterPage() {
                   onClick={() => openConsignor(null)}
                   className="h-9 px-3.5 rounded-xl bg-brand-royal text-white text-xs font-bold inline-flex items-center gap-1 self-start sm:self-auto transition active:scale-[0.98]"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Tambah Penitip
+                  <Plus className="w-3.5 h-3.5" /> Tambah Member
                 </button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                      <th className="text-left font-bold px-4 py-2.5">Nama Penitip</th>
+                      <th className="text-left font-bold px-4 py-2.5">Nama Member</th>
                       <th className="text-left font-bold px-3 py-2.5 whitespace-nowrap">Kode Portal</th>
                       <th className="text-left font-bold px-3 py-2.5">Skema Harga</th>
                       <th className="text-left font-bold px-3 py-2.5">No. WA / Rekening</th>
@@ -738,7 +738,7 @@ export default function AdminMasterPage() {
                               <button
                                 type="button"
                                 onClick={() => openConsignor(c)}
-                                title="Edit Penitip"
+                                title="Edit Member"
                                 className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -996,7 +996,7 @@ export default function AdminMasterPage() {
                       />
                     </div>
                     <p className="text-[11px] text-slate-500 text-right tabular-nums">
-                      Harga Modal (Hak Penitip): <strong className="text-brand-navy">{formatRupiah(preview.costPrice)}</strong> • Margin:{" "}
+                      Harga Modal (Bayar Member): <strong className="text-brand-navy">{formatRupiah(preview.costPrice)}</strong> • Margin:{" "}
                       <strong className="text-emerald-700">{formatRupiah(preview.marginAmount)}</strong>
                     </p>
                   </div>
@@ -1012,9 +1012,9 @@ export default function AdminMasterPage() {
       )}
 
       {conModal.open && (
-        <Modal saving={saving} title={conModal.editing ? "Edit Penitip" : "Tambah Penitip"} onClose={() => setConModal({ open: false, editing: null })}>
+        <Modal saving={saving} title={conModal.editing ? "Edit Member" : "Tambah Member"} onClose={() => setConModal({ open: false, editing: null })}>
           <form onSubmit={saveConsignor} className="space-y-3 text-xs">
-            <Field label="Nama Penitip">
+            <Field label="Nama Member">
               <input required value={conForm.name} onChange={(e) => setConForm((p) => ({ ...p, name: e.target.value }))} className="w-full h-10 px-3 rounded-xl border border-slate-300" />
             </Field>
             <Field label="Skema Harga Default">

@@ -360,7 +360,7 @@ export default function AdminShiftsPage() {
                 <span className="font-bold">{formatRupiah(editTotals.totalSales)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Bayar Penitip (Tunai)</span>
+                <span>Bayar Member (Tunai)</span>
                 <span className="font-bold">{formatRupiah(editTotals.cashConsignors)}</span>
               </div>
               <div className="flex justify-between">

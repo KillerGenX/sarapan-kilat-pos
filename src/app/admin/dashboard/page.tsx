@@ -253,7 +253,7 @@ export default function AdminDashboardPage() {
           accent="border-t-brand-royal"
         />
         <KpiCard
-          label="Hak Penitip"
+          label="Bayar Member"
           value={data ? formatRupiah(data.kpi.consignorPayout) : "-"}
           sub={
             data && data.kpi.revenue > 0
@@ -321,7 +321,7 @@ export default function AdminDashboardPage() {
             <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-center justify-between text-xs text-amber-900">
               <div className="flex items-center gap-2 font-semibold">
                 <Clock className="w-4 h-4 text-amber-600" />
-                <span>Hak penitip masih berstatus Pending</span>
+                <span>Bayar member masih berstatus Pending</span>
               </div>
               <span className="font-extrabold tabular-nums">
                 {formatRupiah(data.kpi.pendingPayout)}
@@ -408,7 +408,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div className="xl:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 lg:p-5 shadow-card">
           <div className="mb-3">
-            <h2 className="text-sm font-bold text-brand-navy">Top 10 Penitip (Kontribusi Margin Toko)</h2>
+            <h2 className="text-sm font-bold text-brand-navy">Top 10 Member (Kontribusi Margin Toko)</h2>
             <p className="text-[11px] text-slate-500">Diurutkan berdasarkan margin terbesar</p>
           </div>
           <div className="h-72 w-full">
@@ -443,7 +443,7 @@ export default function AdminDashboardPage() {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <EmptyChart text={loading ? "Memuat..." : "Belum ada data penitip."} />
+              <EmptyChart text={loading ? "Memuat..." : "Belum ada data member."} />
             )}
           </div>
         </div>

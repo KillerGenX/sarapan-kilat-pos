@@ -182,7 +182,7 @@ function PortalHeader() {
           variant="compact"
           size="sm"
           title="Sarapan Kilat"
-          subtitle="Portal Cek Penitip"
+          subtitle="Portal Cek Member"
         />
         <Link
           href="/login"
@@ -485,7 +485,7 @@ function ConsignorPortalInner() {
               <div className="bg-brand-navy px-5 py-4 text-white">
                 <div className="flex items-center gap-2 text-brand-yellow text-xs font-bold mb-1">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Verifikasi Penitip</span>
+                  <span>Verifikasi Member</span>
                 </div>
                 <h1 className="text-lg font-extrabold tracking-tight">
                   Cek Titipan Harian
@@ -530,7 +530,7 @@ function ConsignorPortalInner() {
                     htmlFor="portal-code"
                     className="block text-xs font-semibold text-slate-700 mb-1.5"
                   >
-                    Kode Unik Penitip
+                    Kode Unik Member
                   </label>
                   <div className="flex items-stretch rounded-xl border border-slate-300 bg-slate-50 focus-within:bg-white focus-within:border-brand-royal focus-within:ring-2 focus-within:ring-brand-royal/20 transition overflow-hidden">
                     <span
@@ -723,7 +723,7 @@ function ConsignorPortalInner() {
                         </span>
                       </div>
                       <p className="text-xs text-amber-900 mt-0.5 leading-relaxed">
-                        Shift masih berjalan — jumlah laku &amp; hak penitip (Rp) akan
+                        Shift masih berjalan — jumlah laku &amp; total diterima (Rp) akan
                         tampil otomatis setelah tutup shift.
                       </p>
                     </div>
@@ -809,11 +809,11 @@ function ConsignorPortalInner() {
                     </p>
                   </div>
 
-                  {/* KPI 4: Total Hak Penitip */}
+                  {/* KPI 4: Total Diterima */}
                   <div className="col-span-2 lg:col-span-1 bg-brand-navy rounded-2xl shadow-card p-3.5 sm:p-4 text-white">
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-yellow">
                       <PackageCheck className="w-3.5 h-3.5" />
-                      <span>Total Hak Penitip</span>
+                      <span>Total Diterima</span>
                     </div>
                     <p className="text-xl font-extrabold text-white mt-1.5">
                       {formatRupiah(summary.totalPayout)}
@@ -1008,7 +1008,7 @@ function ConsignorPortalInner() {
                                 {branch.finalEntries.length > 0 && (
                                   <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
                                     <span className="text-[11px] font-bold text-slate-600">
-                                      Total Hak Cabang
+                                      Total Diterima Cabang
                                     </span>
                                     <span className="text-sm font-extrabold text-emerald-700">
                                       {formatRupiah(branch.totalPayout)}

@@ -66,17 +66,17 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-navy flex flex-col justify-between">
+    <div className="min-h-[100dvh] bg-brand-navy flex flex-col justify-between">
       {/* Top accent strip */}
       <div className="h-1.5 bg-brand-red w-full" />
 
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md space-y-6">
+      <div className="flex-1 flex flex-col items-center justify-center px-4 py-3 sm:py-4">
+        <div className="w-full max-w-md space-y-3.5">
           {/* Brand Header */}
-          <div className="text-center space-y-3">
-            <BrandLogo variant="full" />
+          <div className="text-center space-y-2">
+            <BrandLogo variant="full" className="px-6 py-3.5" />
             <h1 className="sr-only">Sarapan Kilat Pekanbaru</h1>
-            <p className="text-sm text-slate-300 font-medium">
+            <p className="text-xs text-slate-300 font-medium">
               Kasir &amp; Pembukuan Harian
             </p>
           </div>
@@ -84,17 +84,17 @@ export default function LoginPage() {
           {/* Login Card */}
           <form
             onSubmit={handleSubmit}
-            className="bg-white rounded-2xl shadow-xl p-6 sm:p-7 space-y-5 border border-slate-100"
+            className="bg-white rounded-2xl shadow-xl p-5 sm:p-6 space-y-3.5 border border-slate-100"
           >
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Masuk ke Aplikasi</h2>
+              <h2 className="text-base font-bold text-slate-900">Masuk ke Aplikasi</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Gunakan akun cabang (penjaga) atau akun owner.
               </p>
             </div>
 
             {!isSupabaseConfigured && (
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex gap-2.5">
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 flex gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
                   Variabel <code>NEXT_PUBLIC_SUPABASE_URL</code> dan{" "}
@@ -104,7 +104,7 @@ export default function LoginPage() {
             )}
 
             {errorMsg && (
-              <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-900 space-y-2">
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-900 space-y-2">
                 <div className="flex gap-2 items-start font-medium">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
@@ -127,11 +127,11 @@ export default function LoginPage() {
               </div>
             )}
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
                 <label
                   htmlFor="username"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
                 >
                   Username
                 </label>
@@ -146,13 +146,13 @@ export default function LoginPage() {
                     placeholder="Contoh: latansa atau owner"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="pin" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="pin" className="block text-xs font-semibold text-slate-700 mb-1">
                   PIN / Password
                 </label>
                 <div className="relative">
@@ -165,7 +165,7 @@ export default function LoginPage() {
                     placeholder="Masukkan PIN"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
-                    className="w-full h-12 pl-10 pr-12 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
+                    className="w-full h-11 pl-10 pr-12 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
                   />
                   <button
                     type="button"
@@ -182,7 +182,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-12 rounded-xl bg-brand-royal hover:bg-brand-royal-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
+              className="w-full h-11 rounded-xl bg-brand-royal hover:bg-brand-royal-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
             >
               {loading ? (
                 <>
@@ -196,31 +196,22 @@ export default function LoginPage() {
                 </>
               )}
             </button>
-          </form>
 
-          <Link
-            href="/cek"
-            className="flex items-center justify-between gap-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-3.5 text-white transition active:scale-[0.99]"
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-brand-yellow">Penitip / Member?</p>
-              <p className="text-xs text-slate-200 mt-0.5">
-                Cek perkembangan barang titipan Anda di sini
-              </p>
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-500 font-medium">Member?</span>
+              <Link
+                href="/cek"
+                className="inline-flex items-center gap-1 rounded-lg bg-brand-navy/5 hover:bg-brand-navy/10 text-brand-navy px-3 py-1.5 text-xs font-bold transition active:scale-[0.98]"
+              >
+                <span>Cek Titipan</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-xl bg-brand-yellow text-brand-navy px-3 py-1.5 text-xs font-extrabold shrink-0">
-              <span>Cek</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </Link>
-
-          <p className="text-center text-xs text-slate-400">
-            Tips HP: gunakan menu browser &ldquo;Tambahkan ke Layar Utama&rdquo; agar terasa seperti aplikasi.
-          </p>
+          </form>
         </div>
       </div>
 
-      <footer className="py-4 text-center text-[11px] text-slate-400 border-t border-white/10">
+      <footer className="py-2.5 text-center text-[11px] text-slate-400 border-t border-white/10">
         Sarapan Kilat Pekanbaru • Built by{" "}
         <a
           href="https://linkedin.com/company/finako-ai"

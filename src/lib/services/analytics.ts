@@ -95,7 +95,7 @@ export async function getDashboardData(filters: {
       bm.qtySold += sold;
     }
 
-    const conName = e.consignor?.name ?? "Penitip";
+    const conName = e.consignor?.name ?? "Member";
     const cm = conMap.get(e.consignor_id) ?? {
       consignorId: e.consignor_id,
       name: conName,
@@ -261,7 +261,7 @@ export async function getConsignorSlips(filters: {
       const schemeObj = e.consignor?.scheme as unknown as { name?: string } | undefined;
       slip = {
         consignorId: e.consignor_id,
-        consignorName: e.consignor?.name ?? "Penitip",
+        consignorName: e.consignor?.name ?? "Member",
         schemeName: schemeObj?.name ?? "-",
         phone: e.consignor?.phone ?? "",
         bankAccount: e.consignor?.bank_account ?? "",

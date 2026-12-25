@@ -299,7 +299,7 @@ export default function PosShiftPage() {
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                <p className="text-[11px] font-medium text-slate-500">Penitip Aktif</p>
+                <p className="text-[11px] font-medium text-slate-500">Member Aktif</p>
                 <p className="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
                   {formatNumber(stats.consignorCount)} orang
                 </p>

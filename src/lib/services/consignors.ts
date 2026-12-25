@@ -159,7 +159,7 @@ export async function lookupConsignorPortal(params: {
       return {
         ok: false,
         code: "rpc_missing",
-        message: "Portal Cek Penitip belum diaktifkan. Pengelola perlu menjalankan supabase/04_consignor_portal.sql di Supabase SQL Editor.",
+        message: "Portal Cek Member belum diaktifkan. Pengelola perlu menjalankan supabase/04_consignor_portal.sql di Supabase SQL Editor.",
       };
     }
     throw error;
