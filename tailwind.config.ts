@@ -24,7 +24,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-plus-jakarta)", "Plus Jakarta Sans", "system-ui", "sans-serif"],
+        sans: ["'Plus Jakarta Sans'", "system-ui", "sans-serif"],
       },
       boxShadow: {
         card: "0 1px 2px rgba(15, 41, 74, 0.05), 0 1px 3px rgba(15, 41, 74, 0.04)",
