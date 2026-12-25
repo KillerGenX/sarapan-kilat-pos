@@ -88,9 +88,22 @@ const DAYS_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
 
 export function formatDateID(isoDate: string, style: "short" | "full" | "day" = "short"): string {
   if (!isoDate) return "-";
-  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
-  if (!y || !m || !d) return isoDate;
-  const dateObj = new Date(y, m - 1, d);
+  let y: number;
+  let m: number;
+  let d: number;
+  let dateObj: Date;
+  if (isoDate.includes("T")) {
+    const parsed = new Date(isoDate);
+    if (Number.isNaN(parsed.getTime())) return isoDate;
+    y = parsed.getFullYear();
+    m = parsed.getMonth() + 1;
+    d = parsed.getDate();
+    dateObj = parsed;
+  } else {
+    [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
+    if (!y || !m || !d) return isoDate;
+    dateObj = new Date(y, m - 1, d);
+  }
   if (style === "day") {
     return `${d} ${MONTHS_SHORT_ID[m - 1]}`;
   }
