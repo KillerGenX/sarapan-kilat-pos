@@ -25,6 +25,7 @@ import {
   updateConsignorPaymentMethodForShift,
   upsertConsignmentEntry,
 } from "@/lib/services/consignments";
+import { trackEvent } from "@/lib/services/tracker";
 import { formatRupiah, resolveConsignorTierPricing } from "@/lib/domain/pricing";
 import { getErrorMessage, getTodayISO, parseNumericInput } from "@/lib/utils";
 import type {
@@ -208,6 +209,11 @@ export default function PosTitipanPage() {
 
       const updated = await listEntriesByShift(shift.id);
       setEntries(updated);
+      trackEvent("titipan_saved", {
+        category: "usage",
+        user,
+        metadata: { consignor: selected.name, pay_method: payMethod },
+      });
       setSelected(null);
       showToast(`Titipan ${selected.name} tersimpan.`);
     } catch (err) {

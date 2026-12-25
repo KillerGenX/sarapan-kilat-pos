@@ -10,6 +10,7 @@ import { ErrorRetryCard, PosCardSkeleton, RefreshingBar } from "@/components/ui/
 import { closeShift, getShiftByDateAndBranch } from "@/lib/services/shifts";
 import { listEntriesByShift } from "@/lib/services/consignments";
 import { listCashOutsByShift } from "@/lib/services/expenses";
+import { trackEvent } from "@/lib/services/tracker";
 import { uploadProofPhoto } from "@/lib/supabase/client";
 import { calculateShiftCashAudit } from "@/lib/domain/cashAudit";
 import { formatRupiah } from "@/lib/domain/pricing";
@@ -143,6 +144,11 @@ export default function PosTutupShiftPage() {
         actualCash: parseNumericInput(actualCashText),
         proofPhotoUrl: proofUrl,
         notes,
+      });
+      trackEvent("shift_closed", {
+        category: "usage",
+        user,
+        metadata: { variance: updated.cash_variance },
       });
       setShift(updated);
       setConfirmOpen(false);

@@ -1,7 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Edit3, X, Search, RefreshCw, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Edit3,
+  X,
+  Search,
+  RefreshCw,
+  Loader2,
+  Eye,
+  EyeOff,
+  Unlock,
+  ShieldAlert,
+} from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
 import { createBranch, listBranches, updateBranch } from "@/lib/services/branches";
@@ -13,8 +24,13 @@ import {
   updatePriceTier,
 } from "@/lib/services/pricing";
 import { createConsignor, listConsignors, updateConsignor } from "@/lib/services/consignors";
-import { createUser, listUsers, updateUser } from "@/lib/services/users";
-import { calculateTierPricing, formatRupiah } from "@/lib/domain/pricing";
+import { createUser, listUsers, unlockUser, updateUser } from "@/lib/services/users";
+import {
+  calculateTierPricing,
+  formatDateID,
+  formatRupiah,
+  formatTimeID,
+} from "@/lib/domain/pricing";
 import { getErrorMessage, parseNumericInput } from "@/lib/utils";
 import type {
   AppUser,
@@ -73,6 +89,8 @@ export default function AdminMasterPage() {
   });
 
   const [userModal, setUserModal] = useState<{ open: boolean; editing: AppUser | null }>({ open: false, editing: null });
+  const [showUserPin, setShowUserPin] = useState(false);
+  const [unlockingId, setUnlockingId] = useState<string | null>(null);
   const [userForm, setUserForm] = useState<{
     username: string;
     full_name: string;
@@ -307,31 +325,44 @@ export default function AdminMasterPage() {
 
   // --- User CRUD ---
   function openUser(u: AppUser | null) {
+    setShowUserPin(false);
     setUserForm(
       u
-        ? { username: u.username, full_name: u.full_name, pin_code: u.pin_code, role: u.role, branch_id: u.branch_id ?? "", is_active: u.is_active }
+        ? { username: u.username, full_name: u.full_name, pin_code: "", role: u.role, branch_id: u.branch_id ?? "", is_active: u.is_active }
         : { username: "", full_name: "", pin_code: "", role: "staff", branch_id: branches[0]?.id ?? "", is_active: true }
     );
     setUserModal({ open: true, editing: u });
   }
   async function saveUser(e: React.FormEvent) {
     e.preventDefault();
+    const cleanPin = userForm.pin_code.trim();
+    if (!userModal.editing && cleanPin.length < 6) {
+      showToast("PIN minimal harus 6 digit/karakter.", "error");
+      return;
+    }
+    if (userModal.editing && cleanPin !== "" && cleanPin.length < 6) {
+      showToast("PIN baru minimal harus 6 digit/karakter.", "error");
+      return;
+    }
     setSaving(true);
     try {
       if (userModal.editing) {
-        await updateUser(userModal.editing.id, {
+        const payload: Parameters<typeof updateUser>[1] = {
           full_name: userForm.full_name.trim(),
-          pin_code: userForm.pin_code.trim(),
           role: userForm.role,
           branch_id: userForm.role === "owner" ? null : userForm.branch_id || null,
           is_active: userForm.is_active,
-        });
+        };
+        if (cleanPin !== "") {
+          payload.pin_code = cleanPin;
+        }
+        await updateUser(userModal.editing.id, payload);
         showToast("Akun pengguna diperbarui.");
       } else {
         await createUser({
           username: userForm.username,
           full_name: userForm.full_name,
-          pin_code: userForm.pin_code,
+          pin_code: cleanPin,
           role: userForm.role,
           branch_id: userForm.role === "owner" ? null : userForm.branch_id || null,
         });
@@ -343,6 +374,19 @@ export default function AdminMasterPage() {
       showToast(getErrorMessage(err), "error");
     } finally {
       setSaving(false);
+    }
+  }
+  async function handleUnlockUser(u: AppUser) {
+    if (unlockingId) return;
+    setUnlockingId(u.id);
+    try {
+      await unlockUser(u.id);
+      showToast(`Kunci akun @${u.username} dibuka.`);
+      await loadAll();
+    } catch (err) {
+      showToast(getErrorMessage(err), "error");
+    } finally {
+      setUnlockingId(null);
     }
   }
 
@@ -646,30 +690,70 @@ export default function AdminMasterPage() {
                       <th className="text-left font-bold px-4 py-2.5">Username</th>
                       <th className="text-left font-bold px-3 py-2.5">Nama Lengkap</th>
                       <th className="text-left font-bold px-3 py-2.5">Role / Cabang</th>
+                      <th className="text-left font-bold px-3 py-2.5">Login Terakhir</th>
                       <th className="text-center font-bold px-3 py-2.5">Status</th>
                       <th className="text-right font-bold px-4 py-2.5">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {users.map((u) => (
-                      <tr key={u.id}>
-                        <td className="px-4 py-2.5 font-bold text-brand-navy">@{u.username}</td>
-                        <td className="px-3 py-2.5 font-semibold">{u.full_name}</td>
-                        <td className="px-3 py-2.5">
-                          {u.role === "owner" ? "Owner (Semua Cabang)" : `Penjaga • ${u.branch?.name ?? "-"}`}
-                        </td>
-                        <td className="px-3 py-2.5 text-center">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-                            {u.is_active ? "Aktif" : "Nonaktif"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <button onClick={() => openUser(u)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]">
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {users.map((u) => {
+                      const isLocked = Boolean(
+                        u.locked_until && new Date(u.locked_until).getTime() > Date.now()
+                      );
+                      const isUnlocking = unlockingId === u.id;
+                      return (
+                        <tr key={u.id}>
+                          <td className="px-4 py-2.5 font-bold text-brand-navy">@{u.username}</td>
+                          <td className="px-3 py-2.5 font-semibold">{u.full_name}</td>
+                          <td className="px-3 py-2.5">
+                            {u.role === "owner" ? "Owner (Semua Cabang)" : `Penjaga • ${u.branch?.name ?? "-"}`}
+                          </td>
+                          <td className="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">
+                            {u.last_login_at
+                              ? `${formatDateID(u.last_login_at, "short")} ${formatTimeID(u.last_login_at)}`
+                              : "Belum pernah"}
+                          </td>
+                          <td className="px-3 py-2.5 text-center">
+                            {isLocked ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                                <ShieldAlert className="w-3 h-3" />
+                                Terkunci
+                              </span>
+                            ) : (
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                                {u.is_active ? "Aktif" : "Nonaktif"}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              {isLocked && (
+                                <button
+                                  type="button"
+                                  disabled={isUnlocking}
+                                  onClick={() => handleUnlockUser(u)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition active:scale-[0.98] disabled:opacity-60"
+                                >
+                                  {isUnlocking ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <Unlock className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>Buka Kunci</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => openUser(u)}
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]"
+                                title="Edit Akun"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -856,8 +940,40 @@ export default function AdminMasterPage() {
             <Field label="Nama Lengkap">
               <input required value={userForm.full_name} onChange={(e) => setUserForm((p) => ({ ...p, full_name: e.target.value }))} className="w-full h-10 px-3 rounded-xl border border-slate-300" />
             </Field>
-            <Field label="PIN / Password">
-              <input required value={userForm.pin_code} onChange={(e) => setUserForm((p) => ({ ...p, pin_code: e.target.value }))} className="w-full h-10 px-3 rounded-xl border border-slate-300 font-bold" />
+            <Field
+              label={
+                userModal.editing
+                  ? "PIN Baru (kosongkan jika tidak diubah)"
+                  : "PIN / Password (min. 6 digit)"
+              }
+            >
+              <div className="relative">
+                <input
+                  type={showUserPin ? "text" : "password"}
+                  autoComplete="new-password"
+                  required={!userModal.editing}
+                  minLength={!userModal.editing ? 6 : undefined}
+                  placeholder={
+                    userModal.editing
+                      ? "Kosongkan jika tidak ingin ganti PIN"
+                      : "Minimal 6 digit/karakter"
+                  }
+                  value={userForm.pin_code}
+                  onChange={(e) => setUserForm((p) => ({ ...p, pin_code: e.target.value }))}
+                  className="w-full h-10 pl-3 pr-10 rounded-xl border border-slate-300 font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowUserPin((prev) => !prev)}
+                  aria-label={showUserPin ? "Sembunyikan PIN" : "Tampilkan PIN"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition"
+                >
+                  {showUserPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                PIN disimpan terenkripsi (bcrypt). Akun terkunci 15 menit setelah 5x salah input.
+              </p>
             </Field>
             <Field label="Role">
               <select value={userForm.role} onChange={(e) => setUserForm((p) => ({ ...p, role: e.target.value as UserRole }))} className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white">

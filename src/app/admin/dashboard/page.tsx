@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/components/ui/ToastProvider";
 import { DashboardSkeleton, ErrorRetryCard, RefreshingBar } from "@/components/ui/Skeleton";
 import { getDashboardData } from "@/lib/services/analytics";
+import { trackEvent } from "@/lib/services/tracker";
 import { exportDashboardExcel } from "@/lib/domain/excelExport";
 import { formatNumber, formatPercent, formatRupiah, formatTimeID } from "@/lib/domain/pricing";
 import { buildPeriodLabel } from "@/lib/domain/whatsapp";
@@ -109,6 +110,10 @@ export default function AdminDashboardPage() {
           ? "Semua Cabang"
           : data.branches.find((b) => b.id === branchId)?.name ?? "Cabang";
       await exportDashboardExcel(data, periodLabel, selectedBranchName);
+      trackEvent("excel_exported", {
+        category: "export",
+        metadata: { report: "dashboard_bi", period: periodLabel, branch: selectedBranchName },
+      });
       showToast("File Excel BI profesional berhasil diunduh.");
     } catch (err) {
       showToast(getErrorMessage(err), "error");

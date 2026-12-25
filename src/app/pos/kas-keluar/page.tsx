@@ -9,6 +9,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { ErrorRetryCard, PosCardSkeleton, RefreshingBar } from "@/components/ui/Skeleton";
 import { getShiftByDateAndBranch } from "@/lib/services/shifts";
 import { createCashOut, deleteCashOut, listCashOutsByShift } from "@/lib/services/expenses";
+import { trackEvent } from "@/lib/services/tracker";
 import { uploadProofPhoto } from "@/lib/supabase/client";
 import { formatRupiah, formatTimeID } from "@/lib/domain/pricing";
 import { getErrorMessage, getTodayISO, parseNumericInput } from "@/lib/utils";
@@ -89,6 +90,11 @@ export default function PosKasKeluarPage() {
         description,
         amount,
         proofPhotoUrl: proofUrl,
+      });
+      trackEvent("cash_out_saved", {
+        category: "usage",
+        user,
+        metadata: { category, amount },
       });
       setDescription("");
       setAmountText("");

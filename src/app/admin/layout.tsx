@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Wallet,
   Database,
+  Activity,
   LogOut,
   Loader2,
 } from "lucide-react";
@@ -22,6 +23,11 @@ const ADMIN_NAV = [
   { href: "/admin/slip", label: "Slip & WA", short: "Slip WA", icon: MessageCircle },
   { href: "/admin/pengeluaran", label: "Pengeluaran", short: "Biaya", icon: Wallet },
   { href: "/admin/master", label: "Master Data", short: "Master", icon: Database },
+];
+
+const SIDEBAR_NAV = [
+  ...ADMIN_NAV,
+  { href: "/admin/aktivitas", label: "Aktivitas & Log", short: "Log", icon: Activity },
 ];
 
 function AdminShell({ children }: { children: React.ReactNode }) {
@@ -47,7 +53,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 px-3 py-4 space-y-1">
-          {ADMIN_NAV.map((item) => {
+          {SIDEBAR_NAV.map((item) => {
             const Icon = item.icon;
             const active = pathname.startsWith(item.href);
             return (
@@ -85,6 +91,17 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             )}
             <span>{loggingOut ? "Keluar..." : "Keluar"}</span>
           </button>
+          <p className="text-[10px] text-center text-slate-400">
+            Built by{" "}
+            <a
+              href="https://linkedin.com/company/finako-ai"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-200 hover:text-brand-yellow font-semibold underline-offset-2 hover:underline transition"
+            >
+              Finako
+            </a>
+          </p>
         </div>
       </aside>
 
@@ -98,18 +115,33 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             title="Sarapan Kilat"
             subtitle="Panel Owner & BI"
           />
-          <button
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold shrink-0 transition active:scale-[0.98] disabled:opacity-60"
-          >
-            {loggingOut ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <LogOut className="w-3.5 h-3.5" />
-            )}
-            <span>{loggingOut ? "Keluar..." : "Keluar"}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Link
+              href="/admin/aktivitas"
+              aria-label="Aktivitas & Log"
+              title="Aktivitas & Log"
+              className={cn(
+                "inline-flex items-center justify-center w-8 h-8 rounded-lg transition active:scale-[0.98]",
+                pathname.startsWith("/admin/aktivitas")
+                  ? "bg-brand-royal text-white"
+                  : "bg-white/10 hover:bg-white/20 text-white"
+              )}
+            >
+              <Activity className="w-4 h-4" />
+            </Link>
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold shrink-0 transition active:scale-[0.98] disabled:opacity-60"
+            >
+              {loggingOut ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <LogOut className="w-3.5 h-3.5" />
+              )}
+              <span>{loggingOut ? "Keluar..." : "Keluar"}</span>
+            </button>
+          </div>
         </div>
       </header>
 

@@ -14,7 +14,8 @@ Previously, operations relied on manual WhatsApp closing chats and a single-day-
 
 ## Tech Stack
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS, Lucide Icons
-- **Charts & Export:** Recharts, SheetJS (`xlsx`)
+- **Charts & Export:** Recharts, ExcelJS (styled `.xlsx` reports with live formulas)
+- **Analytics & Security:** Vercel Analytics & Speed Insights, Supabase `app_events` tracker, `pgcrypto` `bcrypt` PIN hashing + RPC verification + brute-force lockout (5x / 15 min)
 - **Database & Storage:** Supabase (PostgreSQL + Storage bucket `proof-photos`)
 - **Architecture:** Clean separation of pure domain logic (`src/lib/domain/`), modular data services (`src/lib/services/`), and role-scoped App Router routes (`/login`, `/pos/*`, `/admin/*`).
 
@@ -33,7 +34,8 @@ src/
 │       ├── shifts/         # Shift monitor, photo proofs, unlock/edit audit
 │       ├── slip/           # Consignor recap, 1-click WA slip & Excel export
 │       ├── pengeluaran/    # Owner expenses CRUD + booth cash-out audit log
-│       └── master/         # Full CRUD: Branches, Tiers, Schemes, Consignors, Users
+│       ├── master/         # Full CRUD: Branches, Tiers, Schemes, Consignors, Users
+│       └── aktivitas/      # Portfolio usage analytics & security audit log
 ├── components/ui/          # Reusable UI helpers (ToastProvider)
 ├── lib/
 │   ├── auth/               # Session context & route guard
@@ -42,8 +44,9 @@ src/
 │   └── supabase/           # Typed client & optional Storage uploader
 └── types/database.ts       # Strict TypeScript database models
 supabase/
-├── 01_schema.sql           # PostgreSQL schema + v2 hooks + proof-photos bucket
-└── 02_seed_base.sql        # Clean starter seed (no fake demo data)
+├── 01_schema.sql               # PostgreSQL schema + v2 hooks + proof-photos bucket
+├── 02_seed_base.sql            # Clean starter seed (no fake demo data, placeholder PINs)
+└── 03_security_and_analytics.sql # bcrypt PIN hashing, lockout RPCs, app_events tracker
 ```
 
 ## Quick Start (Local Development)
@@ -56,7 +59,8 @@ supabase/
 3. **Setup Supabase Database:**
    Open **Supabase Dashboard → SQL Editor** and run:
    - `supabase/01_schema.sql`
-   - `supabase/02_seed_base.sql` (starter 4 branches, 2 price tiers, 4 standard schemes, 5 starter accounts)
+   - `supabase/02_seed_base.sql` (starter 4 branches, 2 price tiers, 4 standard schemes, 5 starter accounts — ganti placeholder PIN terlebih dahulu)
+   - `supabase/03_security_and_analytics.sql` (`bcrypt` PIN hashing, RPC verifikasi anti brute-force, & tabel `app_events`)
 4. **Run locally:**
    ```bash
    npm run dev
@@ -69,3 +73,6 @@ supabase/
 
 ## Roadmap
 See [`docs/ROADMAP.md`](./docs/ROADMAP.md) for planned v2/v3 modules (Member Announcements & WA Blast, Clearance Promo / Happy Hour, Consignor Self-Check Portal, Customer Loyalty Stamps, Pre-Order Catering, and Inter-Branch Stock Transfers).
+
+---
+Built by [Finako](https://linkedin.com/company/finako-ai)

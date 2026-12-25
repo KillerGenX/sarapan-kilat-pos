@@ -20,6 +20,7 @@ import { ErrorRetryCard, PosCardSkeleton, RefreshingBar } from "@/components/ui/
 import { getShiftByDateAndBranch, openShift } from "@/lib/services/shifts";
 import { listEntriesByShift } from "@/lib/services/consignments";
 import { listCashOutsByShift } from "@/lib/services/expenses";
+import { trackEvent } from "@/lib/services/tracker";
 import { formatDateID, formatNumber, formatRupiah, formatTimeID } from "@/lib/domain/pricing";
 import { getErrorMessage, getTodayISO, parseNumericInput } from "@/lib/utils";
 import type { Shift } from "@/types/database";
@@ -116,6 +117,11 @@ export default function PosShiftPage() {
         staffName: staffName.trim(),
         openedBy: user.id,
         openingCash: parseNumericInput(openingCashText),
+      });
+      trackEvent("shift_opened", {
+        category: "usage",
+        user,
+        metadata: { opening_cash: created.opening_cash },
       });
       setShift(created);
       setHasLoaded(true);

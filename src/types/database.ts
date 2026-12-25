@@ -66,13 +66,63 @@ export interface AppUser {
   id: string;
   username: string;
   full_name: string;
-  pin_code: string;
+  pin_code?: string;
   role: UserRole;
   branch_id: string | null;
   is_active: boolean;
+  failed_attempts?: number;
+  locked_until?: string | null;
+  last_login_at?: string | null;
   created_at: string;
   updated_at: string;
   branch?: Branch | null;
+}
+
+export type AuthResult =
+  | { ok: true; user: SafeUser }
+  | {
+      ok: false;
+      code: string;
+      message: string;
+      remainingAttempts?: number;
+      remainingMinutes?: number;
+    };
+
+export type AppEventCategory = "usage" | "security" | "export" | "navigation";
+export type DeviceType = "mobile" | "tablet" | "desktop";
+
+export interface AppEvent {
+  id: string;
+  event_name: string;
+  category: AppEventCategory;
+  user_id: string | null;
+  username: string;
+  role: string;
+  branch_id: string | null;
+  branch_name: string;
+  device_type: DeviceType;
+  path: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ActivityAnalyticsData {
+  totalEvents: number;
+  mobileCount: number;
+  tabletCount: number;
+  desktopCount: number;
+  mobileRatio: number;
+  failedLogins: number;
+  successLogins: number;
+  excelExports: number;
+  waClicks: number;
+  shiftsOpened: number;
+  shiftsClosed: number;
+  titipanSaved: number;
+  dailyActivity: { date: string; label: string; usage: number; security: number }[];
+  deviceMix: MixPoint[];
+  featureBreakdown: { name: string; count: number; color: string }[];
+  recentEvents: AppEvent[];
 }
 
 export interface SafeUser {

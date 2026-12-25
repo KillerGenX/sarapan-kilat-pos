@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
 import { listBranches } from "@/lib/services/branches";
 import { getConsignorSlips } from "@/lib/services/analytics";
+import { trackEvent } from "@/lib/services/tracker";
 import { buildConsignorSlipText, buildPeriodLabel, buildWhatsAppUrl } from "@/lib/domain/whatsapp";
 import { exportConsignorRecapExcel } from "@/lib/domain/excelExport";
 import { formatNumber, formatRupiah } from "@/lib/domain/pricing";
@@ -113,6 +114,10 @@ export default function AdminSlipPage() {
     setExporting(true);
     try {
       await exportConsignorRecapExcel(filtered, periodLabel, selectedBranchName);
+      trackEvent("excel_exported", {
+        category: "export",
+        metadata: { report: "slip_penitip", period: periodLabel, count: filtered.length },
+      });
       showToast("Rekap Excel penitip berhasil diunduh.");
     } catch (err) {
       showToast(getErrorMessage(err), "error");
@@ -306,7 +311,13 @@ export default function AdminSlipPage() {
                                 href={waUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                onClick={() => showToast(`Membuka WhatsApp untuk ${s.consignorName}...`, "info")}
+                                onClick={() => {
+                                  trackEvent("wa_slip_clicked", {
+                                    category: "usage",
+                                    metadata: { consignor: s.consignorName },
+                                  });
+                                  showToast(`Membuka WhatsApp untuk ${s.consignorName}...`, "info");
+                                }}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition active:scale-[0.98]"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
@@ -420,7 +431,13 @@ export default function AdminSlipPage() {
                 href={buildWhatsAppUrl(detail.phone, buildConsignorSlipText(detail, periodLabel))}
                 target="_blank"
                 rel="noreferrer"
-                onClick={() => showToast(`Membuka WhatsApp untuk ${detail.consignorName}...`, "info")}
+                onClick={() => {
+                  trackEvent("wa_slip_clicked", {
+                    category: "usage",
+                    metadata: { consignor: detail.consignorName },
+                  });
+                  showToast(`Membuka WhatsApp untuk ${detail.consignorName}...`, "info");
+                }}
                 className="h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
               >
                 <MessageCircle className="w-4 h-4" /> Kirim via WA

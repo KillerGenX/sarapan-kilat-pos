@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import type { SafeUser, UserRole } from "@/types/database";
 
 const SESSION_KEY = "sk_pos_session_v1";
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
+
+interface StoredSession {
+  user: SafeUser;
+  expiresAt: number;
+}
 
 interface AuthContextValue {
   user: SafeUser | null;
@@ -23,9 +29,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = window.localStorage.getItem(SESSION_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as SafeUser;
-        if (parsed && parsed.id && parsed.role) {
+        const parsed = JSON.parse(raw) as StoredSession | SafeUser;
+        if ("expiresAt" in parsed && parsed.user) {
+          if (Date.now() < parsed.expiresAt && parsed.user.id && parsed.user.role) {
+            setUser(parsed.user);
+          } else {
+            window.localStorage.removeItem(SESSION_KEY);
+          }
+        } else if ("id" in parsed && parsed.id && parsed.role) {
+          // Migrate legacy session without expiresAt
+          const upgraded: StoredSession = {
+            user: parsed,
+            expiresAt: Date.now() + SESSION_TTL_MS,
+          };
+          window.localStorage.setItem(SESSION_KEY, JSON.stringify(upgraded));
           setUser(parsed);
+        } else {
+          window.localStorage.removeItem(SESSION_KEY);
         }
       }
     } catch {
@@ -37,7 +57,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setSession = useCallback((nextUser: SafeUser) => {
     setUser(nextUser);
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify(nextUser));
+    const payload: StoredSession = {
+      user: nextUser,
+      expiresAt: Date.now() + SESSION_TTL_MS,
+    };
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
   }, []);
 
   const logout = useCallback(() => {

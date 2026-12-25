@@ -43,18 +43,21 @@ JOIN pricing_schemes ps ON ps.code = v.scheme_code
 JOIN price_tiers pt ON pt.code = v.tier_code
 ON CONFLICT (scheme_id, tier_id) DO NOTHING;
 
--- 5. Akun Login Awal (WAJIB ganti PIN di menu Master Data setelah deploy!)
+-- 5. Akun Login Awal
+-- Ganti placeholder 'CHANGE_ME_6DIGITS' dengan PIN 6 digit unik sebelum
+-- dijalankan! Setelah itu jalankan supabase/03_security_and_analytics.sql
+-- agar semua PIN langsung di-hash dengan bcrypt (pgcrypto).
 INSERT INTO app_users (username, full_name, pin_code, role, branch_id, is_active) VALUES
-  ('owner',   'Owner Sarapan Kilat', '123456', 'owner', NULL, TRUE)
+  ('owner',   'Owner Sarapan Kilat', 'CHANGE_ME_6DIGITS', 'owner', NULL, TRUE)
 ON CONFLICT (username) DO NOTHING;
 
 INSERT INTO app_users (username, full_name, pin_code, role, branch_id, is_active)
 SELECT v.username, v.full_name, v.pin_code, 'staff', b.id, TRUE
 FROM (VALUES
-  ('smp21',   'Penjaga SMP 21',   '111111', 'SMP21'),
-  ('latansa', 'Penjaga LATANSA',  '222222', 'LATANSA'),
-  ('cabang3', 'Penjaga Cabang 3', '333333', 'CABANG3'),
-  ('cabang4', 'Penjaga Cabang 4', '444444', 'CABANG4')
+  ('smp21',   'Penjaga SMP 21',   'CHANGE_ME_6DIGITS', 'SMP21'),
+  ('latansa', 'Penjaga LATANSA',  'CHANGE_ME_6DIGITS', 'LATANSA'),
+  ('cabang3', 'Penjaga Cabang 3', 'CHANGE_ME_6DIGITS', 'CABANG3'),
+  ('cabang4', 'Penjaga Cabang 4', 'CHANGE_ME_6DIGITS', 'CABANG4')
 ) AS v(username, full_name, pin_code, branch_code)
 JOIN branches b ON b.code = v.branch_code
 ON CONFLICT (username) DO NOTHING;

@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, User, AlertTriangle, ArrowRight, Database, Eye, EyeOff, Loader2 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { authenticateUser } from "@/lib/services/users";
+import { authenticateUserWithStatus } from "@/lib/services/users";
+import { trackEvent } from "@/lib/services/tracker";
 import { useAuth } from "@/lib/auth/session";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getErrorMessage, isSchemaMissingError } from "@/lib/utils";
@@ -39,14 +40,20 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const authenticated = await authenticateUser(username, pin);
-      if (!authenticated) {
-        setErrorMsg("Username atau PIN tidak sesuai, atau akun sedang nonaktif.");
+      const res = await authenticateUserWithStatus(username, pin);
+      if (!res.ok) {
+        setErrorMsg(res.message);
+        trackEvent("login_failed", {
+          category: "security",
+          username: username.trim().toLowerCase(),
+          metadata: { code: res.code },
+        });
         return;
       }
-      setSession(authenticated);
-      showToast(`Selamat datang, ${authenticated.full_name}`);
-      router.replace(authenticated.role === "owner" ? "/admin/dashboard" : "/pos/shift");
+      setSession(res.user);
+      trackEvent("login_success", { category: "security", user: res.user });
+      showToast(`Selamat datang, ${res.user.full_name}`);
+      router.replace(res.user.role === "owner" ? "/admin/dashboard" : "/pos/shift");
     } catch (err) {
       if (isSchemaMissingError(err)) {
         setNeedsSqlSetup(true);
@@ -197,7 +204,15 @@ export default function LoginPage() {
       </div>
 
       <footer className="py-4 text-center text-[11px] text-slate-400 border-t border-white/10">
-        Sarapan Kilat Pekanbaru
+        Sarapan Kilat Pekanbaru • Built by{" "}
+        <a
+          href="https://linkedin.com/company/finako-ai"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-slate-200 hover:text-brand-yellow font-semibold underline-offset-2 hover:underline transition"
+        >
+          Finako
+        </a>
       </footer>
     </div>
   );
