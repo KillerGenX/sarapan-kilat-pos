@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { DashboardSkeleton, ErrorRetryCard, RefreshingBar } from "@/components/ui/Skeleton";
+import { Pagination } from "@/components/ui/Pagination";
 import { getActivityAnalytics } from "@/lib/services/tracker";
 import {
   formatDateID,
@@ -42,6 +43,15 @@ const PERIOD_OPTIONS = [
   { value: 30, label: "30 Hari" },
   { value: 90, label: "90 Hari" },
 ] as const;
+
+type LogCategoryFilter = "all" | "security" | "usage" | "navigation";
+
+const LOG_CATEGORY_OPTIONS: { value: LogCategoryFilter; label: string }[] = [
+  { value: "all", label: "Semua" },
+  { value: "security", label: "Keamanan" },
+  { value: "usage", label: "Operasional" },
+  { value: "navigation", label: "Navigasi" },
+];
 
 const EVENT_META: Record<string, { label: string; className: string }> = {
   login_success: {
@@ -142,6 +152,9 @@ function DevicePill({ type }: { type: DeviceType }) {
 export default function AdminAktivitasPage() {
   const { showToast } = useToast();
   const [days, setDays] = useState<number>(30);
+  const [catFilter, setCatFilter] = useState<LogCategoryFilter>("all");
+  const [logPage, setLogPage] = useState<number>(1);
+  const [logPageSize, setLogPageSize] = useState<number>(15);
   const [tableReady, setTableReady] = useState(true);
   const [data, setData] = useState<ActivityAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -167,6 +180,10 @@ export default function AdminAktivitasPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    setLogPage(1);
+  }, [days, catFilter]);
+
   const maxFeatureCount = useMemo(() => {
     if (!data || data.featureBreakdown.length === 0) return 1;
     return Math.max(1, ...data.featureBreakdown.map((f) => f.count));
@@ -176,6 +193,22 @@ export default function AdminAktivitasPage() {
     if (!data) return 0;
     return data.recentEvents.filter((ev) => ev.event_name === "portal_lookup").length;
   }, [data]);
+
+  const filteredEvents = useMemo(() => {
+    if (!data) return [];
+    if (catFilter === "all") return data.recentEvents;
+    if (catFilter === "usage") {
+      return data.recentEvents.filter(
+        (ev) => ev.category === "usage" || ev.category === "export"
+      );
+    }
+    return data.recentEvents.filter((ev) => ev.category === catFilter);
+  }, [data, catFilter]);
+
+  const paginatedEvents = useMemo(() => {
+    const start = (logPage - 1) * logPageSize;
+    return filteredEvents.slice(start, start + logPageSize);
+  }, [filteredEvents, logPage, logPageSize]);
 
   return (
     <div className="space-y-5">
@@ -470,12 +503,30 @@ export default function AdminAktivitasPage() {
 
             {/* Recent Events Table */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-brand-navy">Log Aktivitas Terbaru</h2>
+                  <h2 className="text-sm font-bold text-brand-navy">Log Aktivitas</h2>
                   <p className="text-[11px] text-slate-500">
-                    Menampilkan hingga {data.recentEvents.length} event terakhir
+                    {catFilter === "all"
+                      ? `Total ${formatNumber(filteredEvents.length)} event pada periode ini`
+                      : `${formatNumber(filteredEvents.length)} dari ${formatNumber(data.recentEvents.length)} event sesuai filter`}
                   </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {LOG_CATEGORY_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setCatFilter(opt.value)}
+                      className={`h-7 px-2.5 rounded-lg text-[11px] font-bold transition active:scale-[0.98] border ${
+                        catFilter === opt.value
+                          ? "bg-brand-navy text-white border-brand-navy shadow-sm"
+                          : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-brand-navy"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
               <div className="overflow-x-auto">
@@ -490,14 +541,16 @@ export default function AdminAktivitasPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {data.recentEvents.length === 0 ? (
+                    {paginatedEvents.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="text-center py-8 text-slate-400">
-                          Belum ada event aktivitas pada rentang waktu ini.
+                          {catFilter === "all"
+                            ? "Belum ada event aktivitas pada rentang waktu ini."
+                            : "Tidak ada event untuk kategori ini."}
                         </td>
                       </tr>
                     ) : (
-                      data.recentEvents.map((ev) => {
+                      paginatedEvents.map((ev) => {
                         const badge = getEventBadge(ev.event_name);
                         return (
                           <tr key={ev.id} className="hover:bg-slate-50/70">
@@ -537,6 +590,15 @@ export default function AdminAktivitasPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                totalItems={filteredEvents.length}
+                currentPage={logPage}
+                pageSize={logPageSize}
+                onPageChange={setLogPage}
+                onPageSizeChange={setLogPageSize}
+                pageSizeOptions={[15, 25, 50]}
+                itemLabel="log"
+              />
             </div>
           </div>
         </>

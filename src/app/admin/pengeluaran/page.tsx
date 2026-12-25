@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, Edit3, X, Camera, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { Pagination } from "@/components/ui/Pagination";
 import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
 import { listBranches } from "@/lib/services/branches";
 import {
@@ -32,6 +33,8 @@ const OWNER_CATS = [
 export default function AdminPengeluaranPage() {
   const { showToast } = useToast();
   const [tab, setTab] = useState<"owner" | "pos">("owner");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [ownerItems, setOwnerItems] = useState<OwnerExpense[]>([]);
   const [posItems, setPosItems] = useState<CashOut[]>([]);
@@ -171,6 +174,8 @@ export default function AdminPengeluaranPage() {
   const totalOwner = ownerItems.reduce((a, x) => a + Number(x.amount), 0);
   const totalPos = posItems.reduce((a, x) => a + Number(x.amount), 0);
   const hasData = ownerItems.length > 0 || posItems.length > 0;
+  const paginatedOwner = ownerItems.slice((page - 1) * pageSize, page * pageSize);
+  const paginatedPos = posItems.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className="space-y-5">
@@ -208,7 +213,10 @@ export default function AdminPengeluaranPage() {
 
       <div className="inline-flex bg-slate-200/70 p-1 rounded-xl">
         <button
-          onClick={() => setTab("owner")}
+          onClick={() => {
+            setTab("owner");
+            setPage(1);
+          }}
           className={`px-4 h-9 rounded-lg text-xs font-bold transition active:scale-[0.98] ${
             tab === "owner" ? "bg-white text-brand-navy shadow-sm" : "text-slate-600"
           }`}
@@ -216,7 +224,10 @@ export default function AdminPengeluaranPage() {
           Pengeluaran Lain (Owner)
         </button>
         <button
-          onClick={() => setTab("pos")}
+          onClick={() => {
+            setTab("pos");
+            setPage(1);
+          }}
           className={`px-4 h-9 rounded-lg text-xs font-bold transition active:scale-[0.98] ${
             tab === "pos" ? "bg-white text-brand-navy shadow-sm" : "text-slate-600"
           }`}
@@ -252,7 +263,7 @@ export default function AdminPengeluaranPage() {
                         <td colSpan={6} className="text-center py-8 text-slate-400">Belum ada pengeluaran owner.</td>
                       </tr>
                     ) : (
-                      ownerItems.map((it) => (
+                      paginatedOwner.map((it) => (
                         <tr key={it.id} className="hover:bg-slate-50/70">
                           <td className="px-4 py-3 font-medium whitespace-nowrap">{formatDateID(it.expense_date, "short")}</td>
                           <td className="px-3 py-3 font-semibold">{it.branch?.name ?? "Umum (Pusat)"}</td>
@@ -306,7 +317,7 @@ export default function AdminPengeluaranPage() {
                         <td colSpan={6} className="text-center py-8 text-slate-400">Belum ada kas keluar dari cabang.</td>
                       </tr>
                     ) : (
-                      posItems.map((it) => (
+                      paginatedPos.map((it) => (
                         <tr key={it.id} className="hover:bg-slate-50/70">
                           <td className="px-4 py-3 font-medium whitespace-nowrap">{formatDateID(it.shift_date, "short")}</td>
                           <td className="px-3 py-3 font-semibold">{it.branch?.name ?? "-"}</td>
@@ -329,6 +340,15 @@ export default function AdminPengeluaranPage() {
                 </table>
               )}
             </div>
+            <Pagination
+              totalItems={tab === "owner" ? ownerItems.length : posItems.length}
+              currentPage={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[15, 25, 50]}
+              itemLabel="catatan"
+            />
           </div>
         </>
       )}

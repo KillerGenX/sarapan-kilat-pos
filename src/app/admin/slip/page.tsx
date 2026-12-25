@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { MessageCircle, Copy, Check, Download, Search, Eye, X, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
+import { Pagination } from "@/components/ui/Pagination";
 import { listBranches } from "@/lib/services/branches";
 import { getConsignorSlips } from "@/lib/services/analytics";
 import { trackEvent } from "@/lib/services/tracker";
@@ -20,6 +21,8 @@ export default function AdminSlipPage() {
   const [endDate, setEndDate] = useState(getTodayISO());
   const [branchId, setBranchId] = useState("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [slips, setSlips] = useState<ConsignorSlipSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -81,6 +84,15 @@ export default function AdminSlipPage() {
     if (!q) return slips;
     return slips.filter((s) => s.consignorName.toLowerCase().includes(q));
   }, [slips, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, startDate, endDate, branchId]);
+
+  const paginatedSlips = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, page, pageSize]);
 
   const totals = useMemo(() => {
     return filtered.reduce(
@@ -266,7 +278,7 @@ export default function AdminSlipPage() {
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((s) => {
+                    paginatedSlips.map((s) => {
                       const waUrl = buildWhatsAppUrl(s.phone, buildConsignorSlipText(s, periodLabel));
                       const isCopied = copiedId === s.consignorId;
                       return (
@@ -332,6 +344,15 @@ export default function AdminSlipPage() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              totalItems={filtered.length}
+              currentPage={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[20, 50, 100]}
+              itemLabel="member"
+            />
           </div>
         </>
       )}

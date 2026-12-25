@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
+import { Pagination } from "@/components/ui/Pagination";
 import { createBranch, listBranches, updateBranch } from "@/lib/services/branches";
 import {
   createPriceTier,
@@ -68,6 +69,8 @@ export default function AdminMasterPage() {
   const [consignors, setConsignors] = useState<Consignor[]>([]);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [conSearch, setConSearch] = useState("");
+  const [conPage, setConPage] = useState(1);
+  const [conPageSize, setConPageSize] = useState(20);
 
   // Modals
   const [branchModal, setBranchModal] = useState<{ open: boolean; editing: Branch | null }>({ open: false, editing: null });
@@ -162,6 +165,15 @@ export default function AdminMasterPage() {
         (c.access_code ?? "").toLowerCase().includes(q)
     );
   }, [consignors, conSearch]);
+
+  useEffect(() => {
+    setConPage(1);
+  }, [conSearch]);
+
+  const paginatedConsignors = useMemo(() => {
+    const start = (conPage - 1) * conPageSize;
+    return filteredConsignors.slice(start, start + conPageSize);
+  }, [filteredConsignors, conPage, conPageSize]);
 
   // --- Branch CRUD ---
   function openBranch(b: Branch | null) {
@@ -682,7 +694,7 @@ export default function AdminMasterPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredConsignors.map((c) => {
+                    {paginatedConsignors.map((c) => {
                       const isCopied = copiedCodeId === c.id;
                       return (
                         <tr key={c.id} className="hover:bg-slate-50/70">
@@ -751,6 +763,15 @@ export default function AdminMasterPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                totalItems={filteredConsignors.length}
+                currentPage={conPage}
+                pageSize={conPageSize}
+                onPageChange={setConPage}
+                onPageSizeChange={setConPageSize}
+                pageSizeOptions={[20, 50, 100]}
+                itemLabel="member"
+              />
             </div>
           )}
 

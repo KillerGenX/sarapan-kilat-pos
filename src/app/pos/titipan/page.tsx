@@ -60,6 +60,7 @@ export default function PosTitipanPage() {
 
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<FilterTab>("all");
+  const [visibleCount, setVisibleCount] = useState(25);
   const [selected, setSelected] = useState<Consignor | null>(null);
   const [draft, setDraft] = useState<Record<string, DraftRow>>({});
   const [payMethod, setPayMethod] = useState<EntryPaymentMethod>("transfer");
@@ -109,6 +110,10 @@ export default function PosTitipanPage() {
   }, [loadAll]);
 
   useEffect(() => {
+    setVisibleCount(25);
+  }, [tab]);
+
+  useEffect(() => {
     if (!selected) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && !saving) {
@@ -145,6 +150,11 @@ export default function PosTitipanPage() {
       return true;
     });
   }, [consignors, entryMap, search, tab]);
+
+  const isSearching = search.trim() !== "";
+  const visibleConsignors = isSearching
+    ? filteredConsignors
+    : filteredConsignors.slice(0, visibleCount);
 
   function openEditor(c: Consignor) {
     const inner = entryMap.get(c.id);
@@ -348,7 +358,7 @@ export default function PosTitipanPage() {
         </div>
       ) : (
         <div className="space-y-2.5">
-          {filteredConsignors.map((c) => {
+          {visibleConsignors.map((c) => {
             const inner = entryMap.get(c.id);
             const rowEntries = inner ? Array.from(inner.values()) : [];
             const totalIn = rowEntries.reduce((a, e) => a + e.qty_in, 0);
@@ -417,6 +427,16 @@ export default function PosTitipanPage() {
               </button>
             );
           })}
+
+          {!isSearching && filteredConsignors.length > visibleCount && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((v) => v + 25)}
+              className="w-full h-12 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-brand-navy text-xs font-bold shadow-card transition active:scale-[0.98]"
+            >
+              Tampilkan Lebih Banyak (sisa {filteredConsignors.length - visibleCount} member)
+            </button>
+          )}
         </div>
       )}
 

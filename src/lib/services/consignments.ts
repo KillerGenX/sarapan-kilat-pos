@@ -16,18 +16,31 @@ export async function listEntriesByRange(filters: {
   endDate?: string;
   branchId?: string;
 }): Promise<ConsignmentEntry[]> {
-  let query = supabase
-    .from("consignment_entries")
-    .select("*, consignor:consignors(*, scheme:pricing_schemes(name)), tier:price_tiers(*), branch:branches(*)")
-    .order("shift_date", { ascending: false });
+  const BATCH_SIZE = 1000;
+  const allRows: ConsignmentEntry[] = [];
+  let from = 0;
 
-  if (filters.startDate) query = query.gte("shift_date", filters.startDate);
-  if (filters.endDate) query = query.lte("shift_date", filters.endDate);
-  if (filters.branchId && filters.branchId !== "all") query = query.eq("branch_id", filters.branchId);
+  while (true) {
+    let query = supabase
+      .from("consignment_entries")
+      .select("*, consignor:consignors(*, scheme:pricing_schemes(name)), tier:price_tiers(*), branch:branches(*)")
+      .order("shift_date", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + BATCH_SIZE - 1);
 
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as ConsignmentEntry[];
+    if (filters.startDate) query = query.gte("shift_date", filters.startDate);
+    if (filters.endDate) query = query.lte("shift_date", filters.endDate);
+    if (filters.branchId && filters.branchId !== "all") query = query.eq("branch_id", filters.branchId);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    const batch = (data ?? []) as ConsignmentEntry[];
+    allRows.push(...batch);
+    if (batch.length < BATCH_SIZE) break;
+    from += BATCH_SIZE;
+  }
+
+  return allRows;
 }
 
 export async function upsertConsignmentEntry(input: {

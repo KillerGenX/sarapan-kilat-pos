@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Lock, Unlock, Image as ImageIcon, Edit3, X, RefreshCw, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
+import { Pagination } from "@/components/ui/Pagination";
 import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
 import { listBranches } from "@/lib/services/branches";
 import { listShifts, toggleShiftLock, updateShiftAuditAmounts } from "@/lib/services/shifts";
@@ -18,6 +19,8 @@ export default function AdminShiftsPage() {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [branchId, setBranchId] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
@@ -139,6 +142,8 @@ export default function AdminShiftsPage() {
     }
   }
 
+  const paginatedShifts = shifts.slice((page - 1) * pageSize, page * pageSize);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -151,7 +156,10 @@ export default function AdminShiftsPage() {
         <div className="flex gap-2">
           <select
             value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
+            onChange={(e) => {
+              setBranchId(e.target.value);
+              setPage(1);
+            }}
             className="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold"
           >
             <option value="all">Semua Cabang</option>
@@ -201,7 +209,7 @@ export default function AdminShiftsPage() {
                       </td>
                     </tr>
                   ) : (
-                    shifts.map((s) => (
+                    paginatedShifts.map((s) => (
                       <tr key={s.id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">
                           {formatDateID(s.shift_date, "short")}
@@ -300,6 +308,15 @@ export default function AdminShiftsPage() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              totalItems={shifts.length}
+              currentPage={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[15, 25, 50]}
+              itemLabel="shift"
+            />
           </div>
         </>
       )}

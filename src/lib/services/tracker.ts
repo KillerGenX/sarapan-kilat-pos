@@ -191,7 +191,7 @@ export async function getActivityAnalytics(
       dailyActivity,
       deviceMix,
       featureBreakdown,
-      recentEvents: events.slice(0, 40),
+      recentEvents: events,
     },
   };
 }
