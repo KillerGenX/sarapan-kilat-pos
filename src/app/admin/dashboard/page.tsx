@@ -342,7 +342,7 @@ export default function AdminDashboardPage() {
           <div className="h-72 w-full">
             {data && data.branchPerformance.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.branchPerformance} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart data={data.branchPerformance} margin={{ top: 8, right: 12, left: 0, bottom: 0 }} barCategoryGap="24%">
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                   <XAxis dataKey="branchName" interval={0} tick={{ fontSize: 10.5, fill: "#334155" }} axisLine={{ stroke: "#CBD5E1" }} />
                   <YAxis
@@ -357,8 +357,8 @@ export default function AdminDashboardPage() {
                     contentStyle={{ borderRadius: 12, borderColor: "#CBD5E1", fontSize: 12 }}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="revenue" name="Omzet" fill="#1D4ED8" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="grossMargin" name="Untung Kotor" fill="#059669" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="revenue" name="Omzet" fill="#1D4ED8" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+                  <Bar dataKey="grossMargin" name="Untung Kotor" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
