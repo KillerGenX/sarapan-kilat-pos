@@ -63,15 +63,6 @@ supabase/
    ```
    Open `http://localhost:3000`.
 
-### Default Starter Accounts (Change PINs in Master Data!)
-| Role | Username | Default PIN | Scope |
-| :--- | :--- | :--- | :--- |
-| Owner | `owner` | `123456` | All branches + BI + Master Data |
-| Staff | `smp21` | `111111` | SMP 21 |
-| Staff | `latansa` | `222222` | LATANSA |
-| Staff | `cabang3` | `333333` | Cabang 3 |
-| Staff | `cabang4` | `444444` | Cabang 4 |
-
 ## Privacy & Security Notes
 - `.env.local` and private production migration scripts (`supabase/seed_real_private.sql`) are **excluded via `.gitignore`**.
 - v1 intentionally uses simple username/PIN login for fast onboarding across 4 outdoor booths. For public multi-tenant rollout, migrate authentication to **Supabase Auth** and tighten RLS policies per `auth.uid()` / branch claims (see `docs/ROADMAP.md`).
