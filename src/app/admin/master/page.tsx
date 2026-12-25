@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
   Edit3,
@@ -12,6 +12,11 @@ import {
   EyeOff,
   Unlock,
   ShieldAlert,
+  Copy,
+  Check,
+  MessageCircle,
+  KeyRound,
+  Shuffle,
 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ErrorRetryCard, RefreshingBar, TableSkeleton } from "@/components/ui/Skeleton";
@@ -23,8 +28,14 @@ import {
   savePricingSchemeWithRates,
   updatePriceTier,
 } from "@/lib/services/pricing";
-import { createConsignor, listConsignors, updateConsignor } from "@/lib/services/consignors";
+import {
+  createConsignor,
+  listConsignors,
+  regenerateConsignorCode,
+  updateConsignor,
+} from "@/lib/services/consignors";
 import { createUser, listUsers, unlockUser, updateUser } from "@/lib/services/users";
+import { buildPortalInviteText, buildWhatsAppUrl } from "@/lib/domain/whatsapp";
 import {
   calculateTierPricing,
   formatDateID,
@@ -76,6 +87,9 @@ export default function AdminMasterPage() {
   }>({ code: "", name: "", commission_type: "fixed", description: "", is_active: true, rates: {} });
 
   const [conModal, setConModal] = useState<{ open: boolean; editing: Consignor | null }>({ open: false, editing: null });
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [regeneratingCode, setRegeneratingCode] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [conForm, setConForm] = useState({
     name: "",
     scheme_id: "",
@@ -84,9 +98,18 @@ export default function AdminMasterPage() {
     phone: "",
     bank_account: "",
     notes: "",
+    access_code: "",
     broadcast_opt_in: true,
     is_active: true,
   });
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const [userModal, setUserModal] = useState<{ open: boolean; editing: AppUser | null }>({ open: false, editing: null });
   const [showUserPin, setShowUserPin] = useState(false);
@@ -132,7 +155,12 @@ export default function AdminMasterPage() {
   const filteredConsignors = useMemo(() => {
     const q = conSearch.trim().toLowerCase();
     if (!q) return consignors;
-    return consignors.filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+    return consignors.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        (c.access_code ?? "").toLowerCase().includes(q)
+    );
   }, [consignors, conSearch]);
 
   // --- Branch CRUD ---
@@ -265,6 +293,7 @@ export default function AdminMasterPage() {
             phone: c.phone,
             bank_account: c.bank_account,
             notes: c.notes,
+            access_code: (c.access_code ?? "").replace(/[^0-9]/g, "").slice(-4),
             broadcast_opt_in: c.broadcast_opt_in,
             is_active: c.is_active,
           }
@@ -276,6 +305,7 @@ export default function AdminMasterPage() {
             phone: "",
             bank_account: "",
             notes: "",
+            access_code: "",
             broadcast_opt_in: true,
             is_active: true,
           }
@@ -284,6 +314,12 @@ export default function AdminMasterPage() {
   }
   async function saveConsignor(e: React.FormEvent) {
     e.preventDefault();
+    const cleanCode = conForm.access_code.trim();
+    if (cleanCode !== "" && !/^\d{4}$/.test(cleanCode)) {
+      showToast("Kode unik harus tepat 4 angka.", "error");
+      return;
+    }
+    const formattedAccessCode = cleanCode ? `SK-${cleanCode}` : undefined;
     setSaving(true);
     try {
       const m10 = conForm.custom_margin_10k.trim() === "" ? null : Number(conForm.custom_margin_10k);
@@ -297,6 +333,7 @@ export default function AdminMasterPage() {
           phone: conForm.phone.trim(),
           bank_account: conForm.bank_account.trim(),
           notes: conForm.notes.trim(),
+          access_code: formattedAccessCode,
           broadcast_opt_in: conForm.broadcast_opt_in,
           is_active: conForm.is_active,
         });
@@ -310,6 +347,7 @@ export default function AdminMasterPage() {
           phone: conForm.phone,
           bank_account: conForm.bank_account,
           notes: conForm.notes,
+          access_code: formattedAccessCode,
           broadcast_opt_in: conForm.broadcast_opt_in,
         });
         showToast("Penitip baru ditambahkan.");
@@ -320,6 +358,60 @@ export default function AdminMasterPage() {
       showToast(getErrorMessage(err), "error");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleCopyCode(c: Consignor) {
+    if (!c.access_code) {
+      showToast("Jalankan supabase/04_consignor_portal.sql terlebih dahulu.", "error");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(c.access_code);
+      setCopiedCodeId(c.id);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedCodeId((prev) => (prev === c.id ? null : prev));
+      }, 1800);
+      showToast(`Kode ${c.access_code} disalin.`);
+    } catch (err) {
+      showToast(getErrorMessage(err), "error");
+    }
+  }
+
+  function handleSendPortalWa(c: Consignor) {
+    if (!c.access_code) {
+      showToast("Kode unik belum tersedia. Jalankan supabase/04_consignor_portal.sql terlebih dahulu.", "error");
+      return;
+    }
+    if (!c.phone.trim()) {
+      showToast("Isi No. WA penitip terlebih dahulu di tombol Edit.", "error");
+      return;
+    }
+    const url = buildWhatsAppUrl(
+      c.phone,
+      buildPortalInviteText(c.name, c.phone, c.access_code, `${window.location.origin}/cek`)
+    );
+    window.open(url, "_blank", "noopener,noreferrer");
+    showToast(`Membuka WhatsApp untuk ${c.name}...`);
+  }
+
+  async function handleRegenerateCode() {
+    if (!conModal.editing || regeneratingCode) return;
+    setRegeneratingCode(true);
+    try {
+      const newCode = await regenerateConsignorCode(conModal.editing.id);
+      const digits = newCode.replace(/[^0-9]/g, "").slice(-4);
+      setConForm((prev) => ({ ...prev, access_code: digits }));
+      setConModal((prev) =>
+        prev.editing ? { ...prev, editing: { ...prev.editing, access_code: newCode } } : prev
+      );
+      showToast(`Kode unik baru dibuat: ${newCode}`);
+      loadAll();
+    } catch (err) {
+      showToast(getErrorMessage(err), "error");
+    } finally {
+      setRegeneratingCode(false);
     }
   }
 
@@ -554,7 +646,7 @@ export default function AdminMasterPage() {
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Cari nama penitip / no WA..."
+                    placeholder="Cari nama, no WA, atau kode SK..."
                     value={conSearch}
                     onChange={(e) => setConSearch(e.target.value)}
                     className="w-full h-9 pl-9 pr-9 rounded-xl border border-slate-300 text-xs"
@@ -582,6 +674,7 @@ export default function AdminMasterPage() {
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
                       <th className="text-left font-bold px-4 py-2.5">Nama Penitip</th>
+                      <th className="text-left font-bold px-3 py-2.5 whitespace-nowrap">Kode Portal</th>
                       <th className="text-left font-bold px-3 py-2.5">Skema Harga</th>
                       <th className="text-left font-bold px-3 py-2.5">No. WA / Rekening</th>
                       <th className="text-center font-bold px-3 py-2.5">Status</th>
@@ -589,33 +682,72 @@ export default function AdminMasterPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredConsignors.map((c) => (
-                      <tr key={c.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-2.5 font-bold text-slate-900">{c.name}</td>
-                        <td className="px-3 py-2.5">
-                          <span>{c.scheme?.name ?? "-"}</span>
-                          {(c.custom_margin_10k !== null || c.custom_margin_5k !== null) && (
-                            <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
-                              Margin Khusus
+                    {filteredConsignors.map((c) => {
+                      const isCopied = copiedCodeId === c.id;
+                      return (
+                        <tr key={c.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-2.5 font-bold text-slate-900">{c.name}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">
+                            {c.access_code ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono text-[11px] font-bold text-brand-navy tracking-wide">
+                                {c.access_code}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">Belum ada</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span>{c.scheme?.name ?? "-"}</span>
+                            {(c.custom_margin_10k !== null || c.custom_margin_5k !== null) && (
+                              <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+                                Margin Khusus
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 text-slate-600">
+                            {c.phone || "-"}
+                            {c.bank_account ? ` • ${c.bank_account}` : ""}
+                          </td>
+                          <td className="px-3 py-2.5 text-center">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                              {c.is_active ? "Aktif" : "Nonaktif"}
                             </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-slate-600">
-                          {c.phone || "-"}
-                          {c.bank_account ? ` • ${c.bank_account}` : ""}
-                        </td>
-                        <td className="px-3 py-2.5 text-center">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-                            {c.is_active ? "Aktif" : "Nonaktif"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <button onClick={() => openConsignor(c)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]">
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleCopyCode(c)}
+                                title={c.access_code ? `Salin ${c.access_code}` : "Kode belum tersedia"}
+                                className={`p-1.5 rounded-lg transition active:scale-[0.98] ${
+                                  isCopied
+                                    ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                    : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                                }`}
+                              >
+                                {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSendPortalWa(c)}
+                                title="Kirim Akses Portal ke WA"
+                                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition active:scale-[0.98]"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openConsignor(c)}
+                                title="Edit Penitip"
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition active:scale-[0.98]"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -907,6 +1039,44 @@ export default function AdminMasterPage() {
             </div>
             <Field label="No. WhatsApp (contoh: 081234567890)">
               <input value={conForm.phone} onChange={(e) => setConForm((p) => ({ ...p, phone: e.target.value }))} className="w-full h-10 px-3 rounded-xl border border-slate-300" />
+            </Field>
+            <Field label="Kode Unik Portal (opsional, otomatis jika kosong)">
+              <div className="flex items-center gap-2">
+                <div className="flex flex-1 items-center rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-brand-royal/20 focus-within:border-brand-royal">
+                  <span className="h-10 px-3 bg-slate-100 border-r border-slate-300 inline-flex items-center gap-1 font-mono font-bold text-brand-navy shrink-0">
+                    <KeyRound className="w-3.5 h-3.5 text-slate-500" />
+                    SK-
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0000"
+                    value={conForm.access_code}
+                    onChange={(e) =>
+                      setConForm((p) => ({
+                        ...p,
+                        access_code: e.target.value.replace(/[^0-9]/g, "").slice(0, 4),
+                      }))
+                    }
+                    className="w-full h-10 px-3 font-mono font-bold tracking-widest text-slate-900 focus:outline-none"
+                  />
+                </div>
+                {conModal.editing && (
+                  <button
+                    type="button"
+                    disabled={regeneratingCode || saving}
+                    onClick={handleRegenerateCode}
+                    className="h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {regeneratingCode ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Shuffle className="w-3.5 h-3.5" />
+                    )}
+                    <span>Acak Baru</span>
+                  </button>
+                )}
+              </div>
             </Field>
             <Field label="No. Rekening (opsional)">
               <input value={conForm.bank_account} onChange={(e) => setConForm((p) => ({ ...p, bank_account: e.target.value }))} className="w-full h-10 px-3 rounded-xl border border-slate-300" />

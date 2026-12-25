@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, User, AlertTriangle, ArrowRight, Database, Eye, EyeOff, Loader2 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
@@ -196,6 +197,22 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          <Link
+            href="/cek"
+            className="flex items-center justify-between gap-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-3.5 text-white transition active:scale-[0.99]"
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-brand-yellow">Penitip / Member?</p>
+              <p className="text-xs text-slate-200 mt-0.5">
+                Cek perkembangan barang titipan Anda di sini
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-xl bg-brand-yellow text-brand-navy px-3 py-1.5 text-xs font-extrabold shrink-0">
+              <span>Cek</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </Link>
 
           <p className="text-center text-xs text-slate-400">
             Tips HP: gunakan menu browser &ldquo;Tambahkan ke Layar Utama&rdquo; agar terasa seperti aplikasi.

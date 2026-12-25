@@ -55,6 +55,7 @@ export interface Consignor {
   phone: string;
   bank_account: string;
   notes: string;
+  access_code?: string | null;
   broadcast_opt_in: boolean;
   is_active: boolean;
   created_at: string;
@@ -321,3 +322,47 @@ export interface DashboardData {
   shifts?: Shift[];
   allConsignors?: TopConsignorPoint[];
 }
+
+export interface PortalConsignorProfile {
+  id: string;
+  name: string;
+  phone: string;
+  bank_account: string;
+  access_code: string;
+}
+
+export interface PortalConsignorEntry {
+  id: string;
+  shift_date: string;
+  branch_id: string;
+  branch_name: string;
+  tier_name: string;
+  qty_in: number;
+  qty_returned: number;
+  qty_sold: number;
+  cost_price: number;
+  payment_method: EntryPaymentMethod;
+  shift_status: ShiftStatus;
+  shift_locked: boolean;
+  is_final: boolean;
+}
+
+export interface PortalAnnouncement {
+  id: string;
+  title: string;
+  message: string;
+  created_at: string;
+}
+
+export type PortalLookupResult =
+  | {
+      ok: true;
+      consignor: PortalConsignorProfile;
+      entries: PortalConsignorEntry[];
+      announcements: PortalAnnouncement[];
+    }
+  | {
+      ok: false;
+      code: string;
+      message: string;
+    };

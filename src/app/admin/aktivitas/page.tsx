@@ -80,6 +80,14 @@ const EVENT_META: Record<string, { label: string; className: string }> = {
     label: "Export Excel",
     className: "bg-sky-50 text-sky-700 border-sky-200",
   },
+  portal_lookup: {
+    label: "Cek Portal Penitip",
+    className: "bg-sky-50 text-sky-700 border border-sky-200",
+  },
+  portal_lookup_failed: {
+    label: "Gagal Cek Portal",
+    className: "bg-amber-50 text-amber-700 border border-amber-200",
+  },
   page_view: {
     label: "Buka Halaman",
     className: "bg-slate-50 text-slate-600 border-slate-200",
@@ -162,6 +170,11 @@ export default function AdminAktivitasPage() {
   const maxFeatureCount = useMemo(() => {
     if (!data || data.featureBreakdown.length === 0) return 1;
     return Math.max(1, ...data.featureBreakdown.map((f) => f.count));
+  }, [data]);
+
+  const portalLookupCount = useMemo(() => {
+    if (!data) return 0;
+    return data.recentEvents.filter((ev) => ev.event_name === "portal_lookup").length;
   }, [data]);
 
   return (
@@ -419,7 +432,14 @@ export default function AdminAktivitasPage() {
                 </div>
 
                 <div className="border-t border-slate-100 pt-3 space-y-2.5">
-                  <p className="text-xs font-bold text-brand-navy">Fitur Terpakai</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-brand-navy">Fitur Terpakai</p>
+                    {portalLookupCount > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 tabular-nums">
+                        Cek Portal Penitip: {formatNumber(portalLookupCount)}
+                      </span>
+                    )}
+                  </div>
                   <div className="space-y-2">
                     {data.featureBreakdown.map((feat) => {
                       const pct = Math.round((feat.count / maxFeatureCount) * 100);

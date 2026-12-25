@@ -65,3 +65,26 @@ export function buildPeriodLabel(startDate: string, endDate: string): string {
   if (startDate === endDate) return formatDateID(startDate, "full");
   return `${formatDateID(startDate, "short")} – ${formatDateID(endDate, "short")}`;
 }
+
+export function buildPortalInviteText(
+  consignorName: string,
+  phone: string,
+  accessCode: string,
+  portalUrl: string
+): string {
+  const digits = accessCode.replace(/[^0-9]/g, "").slice(-4);
+  const formattedCode = digits ? `SK-${digits}` : accessCode;
+  const linkWithCode = digits ? `${portalUrl}?code=${digits}` : portalUrl;
+
+  return [
+    `Halo *${consignorName}* 👋`,
+    "",
+    "Sekarang Anda bisa cek perkembangan titipan harian langsung dari HP lewat *Portal Cek Penitip Sarapan Kilat*:",
+    `🔗 ${linkWithCode}`,
+    "",
+    `• No. WA Terdaftar : *${phone || "-"}*`,
+    `• Kode Unik        : *${formattedCode}* (cukup ketik 4 angka: *${digits || formattedCode}*)`,
+    "",
+    "Mohon simpan kode ini baik-baik dan jangan dibagikan ke orang lain ya. Terima kasih 🙏",
+  ].join("\n");
+}
