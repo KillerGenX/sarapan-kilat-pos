@@ -1,0 +1,197 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Zap, Lock, User, AlertTriangle, ArrowRight, Database } from "lucide-react";
+import { authenticateUser } from "@/lib/services/users";
+import { useAuth } from "@/lib/auth/session";
+import { useToast } from "@/components/ui/ToastProvider";
+import { getErrorMessage, isSchemaMissingError } from "@/lib/utils";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const { user, ready, setSession } = useAuth();
+  const { showToast } = useToast();
+
+  const [username, setUsername] = useState("");
+  const [pin, setPin] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [needsSqlSetup, setNeedsSqlSetup] = useState(false);
+
+  useEffect(() => {
+    if (!ready || !user) return;
+    router.replace(user.role === "owner" ? "/admin/dashboard" : "/pos/shift");
+  }, [ready, user, router]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg("");
+    setNeedsSqlSetup(false);
+
+    if (!username.trim() || !pin.trim()) {
+      setErrorMsg("Masukkan username dan PIN terlebih dahulu.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const authenticated = await authenticateUser(username, pin);
+      if (!authenticated) {
+        setErrorMsg("Username atau PIN tidak sesuai, atau akun sedang nonaktif.");
+        return;
+      }
+      setSession(authenticated);
+      showToast(`Selamat datang, ${authenticated.full_name}`);
+      router.replace(authenticated.role === "owner" ? "/admin/dashboard" : "/pos/shift");
+    } catch (err) {
+      if (isSchemaMissingError(err)) {
+        setNeedsSqlSetup(true);
+      }
+      setErrorMsg(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-brand-navy flex flex-col justify-between">
+      {/* Top accent strip */}
+      <div className="h-1.5 bg-brand-red w-full" />
+
+      <div className="flex-1 flex flex-col items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md space-y-6">
+          {/* Brand Header */}
+          <div className="text-center space-y-3">
+            <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mx-auto">
+              <Zap className="w-8 h-8 text-white fill-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-white">
+                Sarapan Kilat Pekanbaru
+              </h1>
+              <p className="text-sm text-slate-300 mt-1">
+                Sistem POS Konsinyasi &amp; Pantauan 4 Cabang
+              </p>
+            </div>
+          </div>
+
+          {/* Login Card */}
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white rounded-2xl shadow-xl p-6 sm:p-7 space-y-5 border border-slate-100"
+          >
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Masuk ke Aplikasi</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Gunakan akun cabang (penjaga) atau akun owner.
+              </p>
+            </div>
+
+            {!isSupabaseConfigured && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 flex gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>
+                  Variabel <code>NEXT_PUBLIC_SUPABASE_URL</code> dan{" "}
+                  <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> belum diatur di <code>.env.local</code>.
+                </span>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-900 space-y-2">
+                <div className="flex gap-2 items-start font-medium">
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+                {needsSqlSetup && (
+                  <div className="pl-6 text-[11px] text-red-800 space-y-1">
+                    <p className="font-semibold flex items-center gap-1">
+                      <Database className="w-3.5 h-3.5" /> Langkah setup cepat (10 detik):
+                    </p>
+                    <p>1. Buka Supabase Dashboard → SQL Editor.</p>
+                    <p>
+                      2. Jalankan <code>supabase/01_schema.sql</code>.
+                    </p>
+                    <p>
+                      3. Jalankan <code>supabase/seed_real_private.sql</code> (atau{" "}
+                      <code>02_seed_base.sql</code>).
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label
+                  htmlFor="username"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
+                  Username
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="username"
+                    type="text"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    autoComplete="username"
+                    placeholder="Contoh: latansa atau owner"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="pin" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  PIN / Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="pin"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="current-password"
+                    placeholder="Masukkan PIN"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                    className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/20 outline-none transition"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 rounded-xl bg-brand-royal hover:bg-brand-royal-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-60"
+            >
+              {loading ? (
+                <span>Memeriksa akun...</span>
+              ) : (
+                <>
+                  <span>Masuk</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="text-center text-xs text-slate-400">
+            Tips HP: gunakan menu browser &ldquo;Tambahkan ke Layar Utama&rdquo; agar terasa seperti aplikasi.
+          </p>
+        </div>
+      </div>
+
+      <footer className="py-4 text-center text-[11px] text-slate-400 border-t border-white/10">
+        Sarapan Kilat Pekanbaru • v1.0 Production Ready
+      </footer>
+    </div>
+  );
+}
